@@ -4,6 +4,7 @@ import {
   AVISOS_APERTURA_EVENTO,
   pedirAvisoApertura,
   quitarAvisoApertura,
+  sincronizarAvisosApertura,
   tieneAvisoApertura,
 } from '../../services/avisosApertura.js'
 
@@ -17,6 +18,8 @@ function BotonAvisoApertura({ local }) {
     const repintar = () => setActivo(tieneAvisoApertura(local.id))
     repintar()
     window.addEventListener(AVISOS_APERTURA_EVENTO, repintar)
+    /* Con backend: lo que pidió desde otro dispositivo también cuenta. */
+    sincronizarAvisosApertura().catch(() => {})
     return () => window.removeEventListener(AVISOS_APERTURA_EVENTO, repintar)
   }, [local.id])
 

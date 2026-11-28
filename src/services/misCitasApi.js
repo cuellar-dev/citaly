@@ -68,11 +68,14 @@ export function adaptarCita(r) {
     cita.personas = r.personas ?? null
     cita.precioReserva = Number(r.precio_total) || 0
     cita.consumoMinimo = r.consumo_minimo ?? null
+    /* `mesas` (015): las mesas de la reserva con el id del plano; varias si van juntas. */
+    const mesas = Array.isArray(r.mesas) ? r.mesas : []
     cita.mesa = {
-      id: r.mesa_id ?? null,
-      codigo: r.mesa?.codigo ?? null,
-      capacidad: r.mesa?.capacidad ?? null,
-      ubicacion: r.mesa?.ubicacion ?? null,
+      id: mesas[0]?.id ?? r.mesa_id ?? null,
+      ids: mesas.length > 1 ? mesas.map((m) => m.id) : undefined,
+      codigo: mesas.map((m) => m.nombre).filter(Boolean).join(' + ') || r.mesa?.codigo || null,
+      capacidad: mesas.length ? mesas.reduce((t, m) => t + (Number(m.capacidad) || 0), 0) : r.mesa?.capacidad ?? null,
+      ubicacion: mesas[0]?.ubicacion ?? r.mesa?.ubicacion ?? null,
     }
   } else {
     cita.precioTotal = Number(r.precio_total) || 0

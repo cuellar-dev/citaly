@@ -1,6 +1,4 @@
-import locales from '../data/locales.json'
-import { localesDemo } from '../data/localesDemo.js'
-import { conOpinionesVariadas } from '../data/opinionesDemo.js'
+import { catalogo } from '../data/cargaDemo.js'
 import { hayApi } from './api.js'
 import { cargarLocalApi, cargarOpinionesApi } from './localesApi.js'
 import { getFichas } from './storage.js'
@@ -14,13 +12,9 @@ function conCambios(local, fichas) {
   return { ...local, ...cambios }
 }
 
-/* Los locales de demo, con opiniones y estrellas variadas (data/opinionesDemo.js).
-   Se calcula una sola vez. */
-let demoCache = null
-function baseDemo() {
-  demoCache ??= [...locales, ...localesDemo].map(conOpinionesVariadas)
-  return demoCache
-}
+/* Los locales de demo, con opiniones y estrellas variadas. Llegan en un trozo
+   aparte (data/cargaDemo.js); mientras no han llegado, la lista está vacía. */
+const baseDemo = () => catalogo()
 
 /* ---------- Locales que llegan del backend ----------
    Con VITE_API_URL, la ficha de un local se pide al servidor (cargarLocal) y

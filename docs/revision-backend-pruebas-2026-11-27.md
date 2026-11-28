@@ -14,6 +14,10 @@
 
 > **Actualización 27-11 (segunda tanda) — segunda tanda, commit `8593e94` directo en `main`:** corregidos **F-12, F-13, F-14, F-20, F-23, F-24, F-25 y F-30**, F-19 cerrado como convención, y hecho en el backend **«Proponer otra hora»** (migración **014, aplicada en Neon**), el **runner de migraciones** y la **CI en GitHub**. Con esto quedan corregidos o cerrados los **30 de 30 hallazgos**. Detalle completo en **0.1**, justo debajo.
 
+> **Actualización 28-11 (tercera tanda) — PR [erdwin123/backend-citaly#3](https://github.com/erdwin123/backend-citaly/pull/3), rama `nosotros/mesas-y-pendientes`, CI en verde, pendiente de que Erdwin la revise y la fusione:** mesas y plano de sala, mesas ocupadas, reservar mesa (también juntas), «Avísame cuando abra», Descubre por páginas con las tareas de ranking encendidas, editar la opinión propia y rechazar un local con motivo. Migración **015 aplicada en Neon**. 100/100 pruebas y 30/30 contra Neon. Avance del backend: **≈ 67 % → ≈ 84 %**. Detalle en **0.2**; lo siguiente, en la **sección 8**.
+
+> **Actualización 28-11 por la tarde (cuarta tanda) — rama `nosotros/panel-dueno-v2`:** pausa de verdad, cliente express, días libres, «aceptar solo», suscripciones en el servidor, Descubre con `/feed` y sin `locales.json` en el JS inicial, fotos con Cloudinary de punta a punta y «esta semana te vieron N personas». Migración **016 aplicada en Neon**. 114/114 pruebas y 21/21 contra Neon y Cloudinary. Avance del backend: **≈ 84 % → ≈ 91 %**. Detalle en **0.3**.
+
 | Commit | Qué trae | Hallazgos |
 | --- | --- | --- |
 | `dfdd196` | Fuera los profesionales: rutas, fotos, `/disponibilidad`, `citas.profesional_id`, tablas, `agrupar_por`. Migración `013QuitarProfesionales.sql`. Primeras pruebas de API (`Tests/`). | Tanda 0, F-08, F-19 (en parte) |
@@ -173,6 +177,84 @@ Es una **estimación**, no una medida. Cada área pesa según lo que el front ya
 - **Las mesas VAN en la V1** (decisión del dueño, 27-11-2026, ver sección 2 bis): no se quitan del cálculo. El ≈ 67 % es sobre la V1 completa, con mesas.
 - **Lo que más mueve el número:** mesas y plano (+14 puntos), Descubre paginado con sus jobs (+3,5), «Avísame cuando abra» (+2,4) y correo real (+1,8).
 - El chat de Taly (`/api/chat`, `src/components/ChatTaly`) es un prototipo sin servidor y no entra en la cuenta.
+
+## 0.2 TERCERA TANDA (28-11-2026): los 7 puntos de código que quedaban — rama `nosotros/mesas-y-pendientes`, migración 015 en Neon
+
+Hecho en la rama **`nosotros/mesas-y-pendientes`** del backend (sale de `main`, para su PR a Erdwin). La migración **015 está aplicada en Neon** (con `pnpm migrate -- --confirmar`, 1,5 s; solo añade). Comprobado: **100 de 100 pruebas en verde** contra PGlite (las 74 de antes + 26 nuevas) y **30 de 30** de punta a punta contra **Neon real**, que quedó como estaba (34 locales, 1 usuario, 1 cita, 0 opiniones, 15 categorías, 7 avisos, 0 mesas, 0 avisos de apertura, 0 cuentas `qa.neon.*`).
+
+| # | Punto | Qué se hizo (en simple) | Dónde (backend) |
+| --- | --- | --- | --- |
+| 1 | **Guardar y leer el plano** | `PUT /api/local/:id/plano` (dueño o encargado de un local de mesas) y `GET` (público si el local lo es). El servidor limpia el plano con **la misma `validarPlano()` del front** (copiada en `Utils/planoModelo.js`). Va en su columna `locales.plano`; por la ficha ya no entra. | `Routes/MesasRouter.js`, `Controller/MesasController.js`, `Services/MesasService.js`, `Models/MesasModel.js`, `Utils/planoModelo.js`, `Services/localServices.js` |
+| 2 | **Mesas de verdad en la base** | Al guardar el plano, la tabla `mesas` se pone al día sola (capacidad mínima/normal/máxima, piso, «solo en el local», rasgos, zona). **No deja quitar una mesa con reservas futuras** (409 `MESA_CON_RESERVAS`); las que se quitan se desactivan, no se borran. | `Services/MesasService.js`, `Models/MesasModel.js` |
+| 3 | **Reservar mesa** | `POST /api/citas/mesa` con personas y una mesa o **varias juntas** (tabla nueva `cita_mesas`). Reutiliza las reglas que ya funcionaban (turno, 90 días, notas, sin autoreserva, pendientes, candado por día, límite de reservas) y luego caducidad, avisos, recordatorios y **«Proponer otra hora»**, que ahora también vale para mesas. La mesa tiene que servir para el grupo con la **misma regla del front** (cómoda → apretada → juntas; `Utils/planoReserva.js`). Precio de `ficha.reservaMesa`. | `Services/CitasService.js` (`createCitaConLugar`), `Services/DisponibilidadService.js` (`mesasOcupadasEnTurno`, `comprobarHuecoParaCita`), `Controller/CitasController.js`, `Routes/CitasRouter.js`, `Models/CitasModel.js` (listas con `mesas`) |
+| 4 | **Mesas ocupadas** | `GET /api/local/:id/mesas-ocupadas?desde=&hasta=` → por turno, qué mesas están cogidas (también las de una hora propuesta). Sin datos de nadie; 404 si el local no es público, salvo su dueño. | `Services/MesasService.js`, `Models/MesasModel.js` |
+| 5 | **«Avísame cuando abra»** | Tabla `avisos_apertura`; `POST/DELETE/GET /api/avisos-apertura`. El servidor calcula cuándo abre (hora de Cuba) y la tarea de cada minuto manda el aviso `abre_local` a la campana, en cualquier dispositivo. | `Services/AvisosAperturaService.js`, `Routes/AvisosAperturaRouter.js`, `Utils/apertura.js`, `Jobs/index.js` |
+| 6 | **Descubre por páginas y tareas** | `GET /api/descubre/feed?limite=&cursor=` → `{ locales, siguiente, total }`, ya ordenado por la nota del ranking. Tareas de ranking y exposición **encendidas** (probadas en PGlite y en Neon). | `Services/DescubreServices.js`, `Controller/DescubreController.js`, `Routes/DescubreRouter.js`, `Server.js`, `Jobs/index.js` |
+| 7 | **Editar opinión y rechazar local** | `PATCH /api/opiniones/:id` (solo su autor, mismas reglas, recalcula la nota). Agente: `GET /api/local/revision` (la cola) y `PATCH /api/local/:id/rechazar { motivo }` → aviso `local_rechazado` al dueño; al corregir vuelve a revisión. | `Services/OpinionesService.js`, `Models/OpinionesModel.js`, `Services/localServices.js`, `Models/LocalesModel.js`, `Routes/LocalRouter.js`, `Routes/OpinionesRouter.js` |
+
+**Migración 015** (`015MesasPlanoAvisos.sql`, solo añade): `locales.plano`, `plano_actualizado_en`, `motivo_rechazo`, `rechazado_en`; en `mesas`: `pieza_id`, `nombre`, `piso`, `cap_min`, `cap_max`, `online`, `rasgos` (+ CHECK e índice único por local y pieza); tabla `cita_mesas`; tabla `avisos_apertura`; `opiniones.editada_en`; `notificaciones.local_id`; tipos de aviso `abre_local` y `local_rechazado`; y el índice `citas_local_propuesta_activa_idx` pasa a valer solo para citas de servicios (en un local de mesas, dos mesas distintas sí pueden tener propuesta a la misma hora).
+
+**Pruebas nuevas:** `Tests/mesas.test.js` (13), `Tests/pendientes015.test.js` (9) y `Utils/apertura.test.js` (4). Total de la suite: **100, todas en verde**.
+
+**Front (este repo), conectado a las rutas nuevas:** `src/pages/ReservarConLugar.jsx` (con backend: ficha fresca, mesas ocupadas del servidor y reserva por `POST /api/citas/mesa`, con aviso si alguien la coge antes), `src/services/reservasApi.js` (`mesasOcupadasApi`, `reservarMesaApi`), `src/services/localesApi.js` (`plano` de la columna, `motivoRechazo`, `guardarPlanoApi`; el plano ya no viaja en la ficha), `src/services/misLocales.js` (al guardar el plano se usa su ruta), `src/services/misCitasApi.js` y `src/services/citasNegocio.js` (las mesas de cada reserva), `src/services/notificaciones.js` (`abre_local` → «Ver el local», `local_rechazado` → panel), `src/services/avisosApertura.js` y `src/components/DetalleLocal/BotonAvisoApertura.jsx` (con backend, el aviso se pide al servidor y llega de allí). Lint limpio, **69 de 69** pruebas del front y `vite build` correcto. **No probado aún en el navegador** contra el backend.
+
+**Notas de la prueba en Neon:**
+- El límite de Better Auth deja **5 registros por hora y por IP**: el guion, con 8 cuentas, chocó con él (correcto). Como ya se probó ayer, esta pasada se hizo con `AUTH_RATE_LIMIT=false`; el resto de límites, normales.
+- Un corte de red con Neon en Better Auth («Connection terminated due to connection timeout», con VPN activa) se recuperó solo con los reintentos de F-30.
+- Las tareas de ranking y exposición corrieron sin error en Neon. Ojo para el futuro: el ranking recalcula la nota de **todos** los locales desde sus opiniones reales; hoy en Neon ya estaban todas a 0, así que no cambió nada.
+
+**Qué queda de estos puntos (no es fallo, es trabajo que sigue):** que el front pinte Descubre con `/feed` y deje de llevar `locales.json` en el JS (hoy sigue con `/local/resumen`, que funciona); la pantalla del agente (la parte del backend ya está); un local de mesas sin plano guardado no se puede reservar (409 `LOCAL_SIN_PLANO`: el dueño tiene que guardar su plano una vez); las suscripciones siguen solo en el navegador.
+
+### Avance estimado del backend (28-11-2026, tras la tercera tanda)
+
+| Área | Peso | Antes | Ahora | Qué falta |
+| --- | ---: | ---: | ---: | --- |
+| Cuentas y sesión | 12 | 85 % | 85 % | Correo real; Google sin probar. |
+| Locales y panel del dueño | 15 | 90 % | 90 % | Fotos con Cloudinary de punta a punta. |
+| Reservas de servicios | 15 | 100 % | 100 % | — |
+| Mesas, plano de sala y suscripciones | 15 | 5 % | 75 % | Suscripciones en el backend. |
+| Opiniones | 5 | 90 % | 100 % | — |
+| Descubre | 10 | 65 % | 85 % | Que el front use `/feed` y quite `locales.json`. |
+| Avisos | 8 | 70 % | 90 % | Avisos por correo o push. |
+| Panel del agente | 5 | 20 % | 60 % | Moderar opiniones y categorías; su pantalla en el front. |
+| Seguridad | 8 | 85 % | 85 % | Turnstile; límite en almacén compartido. |
+| Operación y producción | 7 | 50 % | 50 % | Hosting, variables de producción, alertas. |
+| **Total** | **100** | **≈ 67 %** | **≈ 84 %** | |
+
+## 0.3 CUARTA TANDA (28-11-2026, tarde): panel del dueño — rama `nosotros/panel-dueno-v2`, migración 016 en Neon
+
+Rama **`nosotros/panel-dueno-v2`** del backend, que sale de `nosotros/mesas-y-pendientes` (la PR #3 aún no estaba fusionada). Migración **016 aplicada en Neon** (`pnpm migrate -- --confirmar`, 0,4 s; solo añade). Comprobado: **114 de 114 pruebas** del backend en verde contra PGlite (las 100 de antes + 14 nuevas), **21 de 21** de punta a punta contra **Neon real y Cloudinary de verdad** (Neon quedó como estaba: 34 locales, 1 usuario, 1 cita, 0 opiniones, 15 categorías, 7 avisos, 35 fotos), y en el front lint limpio, **69 de 69** pruebas, `vite build` correcto y el panel revisado en el navegador (modo demo, móvil).
+
+| # | Punto | Qué se hizo (en simple) | Dónde |
+| --- | --- | --- | --- |
+| 1 | **F-31 · Pausa de verdad** | Con la agenda en pausa, el servidor rechaza cualquier reserva (409 `AGENDA_EN_PAUSA`). Caduca sola. | backend `Services/DisponibilidadService.js` (`agendaEnPausa`, `validarLocalReservable`) |
+| 2 | **F-32 · Cliente express** | `POST /api/citas/local/:localId/express`: la cita de hoy, ya confirmada, a nombre de «Cliente en el local» con su nombre y teléfono, **ocupa su turno o su mesa** (también una mesa «solo en el local»). El panel la guarda en el servidor y se ve al recargar. | backend `Services/CitasService.js` (`crearExpress`), `Models/CitasModel.js`; front `src/pages/MiNegocio.jsx`, `src/services/citasNegocio.js`, `ContenidoModalNegocio.jsx` |
+| 3 | **F-33 · Días libres y vacaciones** | Tabla `bloqueos_agenda` (ya existía, sin uso): un día, un rango o un tramo, del local o de una mesa. Reservar, proponer otra hora y «Me vale» los respetan (409 `DIA_CERRADO`) y salen ocupados en el calendario del cliente. Avisa de cuántas reservas caen dentro. Botón **«Días libres»** en el panel con su hoja. | backend `Services/PanelService.js`, `Routes/PanelRouter.js`, `DisponibilidadService.js`; front `src/components/Negocio/modales/ModalDiasLibres.jsx`, `ResumenNegocio.jsx` |
+| 4 | **«Aceptar solo»** | `locales.aceptar_solo`: la reserva nace aceptada, el cliente recibe «aceptada» al momento y no caduca a los 15 min. Interruptor en el panel. | backend `CitasService.js` (`avisarReservaNueva`); front `ResumenNegocio.jsx`, `src/services/localesApi.js` |
+| 5 | **Suscripciones en el servidor** | Tablas `socios` y `socio_pagos`, `/api/suscripciones`: el cliente pide unirse (le llega al dueño), el dueño acepta, rechaza, cobra (el próximo pago avanza un periodo), cambia de turno, propone otro, da de baja o apunta a alguien en el local; el cliente ve su estado, acepta la propuesta o se da de baja. Los cambios de la ficha de un gimnasio ya se guardan en el servidor (antes solo en el navegador). | backend `Services/SuscripcionesService.js`, `Routes/SuscripcionesRouter.js`; front `src/services/suscripcionesApi.js`, `NegocioSuscripcion.jsx`, `ReservarSuscripcion.jsx`, `MisCitas.jsx` |
+| 6 | **Descubre con `/feed` y sin `locales.json` en el JS inicial** | El front pide Descubre por páginas, ya ordenado, con un tope de 200 locales. El catálogo de la demo va en un trozo aparte (`catalogoDemo`, 85 kB, 15 kB comprimido): sin backend se espera; con backend se baja cuando el navegador queda libre. | front `src/services/descubreApi.js`, `src/data/cargaDemo.js`, `src/data/catalogoDemo.js`, `src/main.jsx`, `src/services/locales.js` |
+| 7 | **Fotos con Cloudinary de punta a punta** | Solo se aceptan fotos de `res.cloudinary.com` (10 como mucho); al quitar una de la galería se borra de la base **y de Cloudinary** (antes se quedaba ocupando el cupo de 10); al borrar un local, sus fotos también. Probado subiendo una foto de verdad. | backend `Services/MediaService.js` (`sincronizarConFicha`), `Services/localServices.js` |
+| + | **«Esta semana te vieron N personas»** | `GET /api/local/:id/estadisticas`: personas distintas que vieron el local en Descubre en 7 días, comparadas con la semana anterior, y reservas nuevas. Una línea en el panel. | backend `PanelService.js`; front `ResumenNegocio.jsx` |
+
+**Migración 016** (`016PanelDuenoV2.sql`, solo añade): `locales.aceptar_solo`; en `citas`: `express`, `cliente_nombre`, `cliente_telefono`; en `bloqueos_agenda`: `grupo`, `creado_en` e índice; tablas `socios` y `socio_pagos`; avisos `suscripcion_nueva`, `suscripcion_aceptada`, `suscripcion_rechazada` y `suscripcion_turno`.
+
+**Ojo:** la cuenta «Cliente en el local» (`cliente-en-local`) la crea el backend la primera vez que se apunta un cliente express; no tiene contraseña. Los cambios del front de esta tanda y de la anterior siguen **sin commit** en este repo.
+
+### Avance estimado del backend (28-11-2026, tras la cuarta tanda)
+
+| Área | Peso | Antes | Ahora | Qué falta |
+| --- | ---: | ---: | ---: | --- |
+| Cuentas y sesión | 12 | 85 % | 85 % | Correo real; Google sin probar. |
+| Locales y panel del dueño | 15 | 90 % | 100 % | — (pausa, express, días libres, aceptar solo, fotos, estadísticas) |
+| Reservas de servicios | 15 | 100 % | 100 % | — |
+| Mesas, plano y suscripciones | 15 | 75 % | 100 % | — |
+| Opiniones | 5 | 100 % | 100 % | — |
+| Descubre | 10 | 85 % | 95 % | Probar el ranking con datos reales. |
+| Avisos | 8 | 90 % | 90 % | Correo o push. |
+| Panel del agente | 5 | 60 % | 60 % | Moderar opiniones y categorías; su pantalla. |
+| Seguridad | 8 | 85 % | 85 % | Turnstile; límite en almacén compartido. |
+| Operación y producción | 7 | 50 % | 50 % | Hosting, variables de producción, alertas. |
+| **Total** | **100** | **≈ 84 %** | **≈ 91 %** | Lo que queda depende casi todo de cuentas de terceros (correo, hosting, Cloudflare). |
 
 ---
 
@@ -597,7 +679,7 @@ Pruebas que cumplieron lo esperado y que **deben seguir pasando** al tocar el c�
 
 ---
 
-## 8. Plan por prioridad (reordenado el 27-11 por la noche)
+## 8. Plan por prioridad (reordenado el 28-11, tras la tercera tanda)
 
 **Reglas de cada paso:** enseñar el plan antes de tocar; cada arreglo con su prueba en `Tests/` (ver `Tests/LEEME.md` del backend); **una rama por tema** desde `main` y su PR para Erdwin; migraciones primero en una rama de Neon o con copia; actualizar este documento.
 
@@ -612,20 +694,45 @@ Pruebas que cumplieron lo esperado y que **deben seguir pasando** al tocar el c�
 ### Hecho el 27-11 (segunda tanda), commit `8593e94`
 - ~~Límite de ritmo~~ (F-25, F-24) · ~~Robustez con Neon~~ (F-30) · ~~«Proponer otra hora»~~ (014 en Neon) · ~~Avisos de citas~~ (F-12, F-23) · ~~Fugas pequeñas~~ (F-13, F-14) · ~~Runner de migraciones y CI~~ · ~~Detalles~~ (F-20, F-19).
 
-### Pendiente, en orden de prioridad (reordenado tras la segunda tanda)
+### Hecho el 28-11 (tercera tanda), PR #3
+- ~~Mesas, plano de sala y reservas con lugar~~ · ~~Mesas ocupadas~~ · ~~«Avísame cuando abra»~~ · ~~Descubre por páginas y tareas de ranking~~ (falta que el front lo use) · ~~Editar la opinión propia~~ · ~~Rechazar con motivo y cola del agente~~ (falta su pantalla). Migración 015 en Neon.
 
-Los 30 hallazgos de las pruebas están cerrados. Lo que queda es trabajo nuevo, ordenado por **qué bloquea abrir al público** primero y por **cuánto sube el avance** (tabla «Avance estimado», sección 0.1).
+### Hecho el 28-11 por la tarde (cuarta tanda), rama `nosotros/panel-dueno-v2`
+- ~~F-31 · pausa de verdad~~ · ~~F-32 · cliente express~~ · ~~F-33 · días libres y vacaciones~~ · ~~«Aceptar solo»~~ · ~~Suscripciones en el servidor~~ · ~~Descubre con `/feed` y sin `locales.json` en el JS inicial~~ · ~~Fotos con Cloudinary de punta a punta~~ · ~~«Esta semana te vieron N personas»~~. Migración 016 en Neon. Detalle en **0.3**.
 
-| # | Qué | Incluye | Por qué en este puesto | Depende de |
-|---|---|---|---|---|
-| 1 | **Mesas, plano de sala y reservas con lugar — VAN EN LA V1 (obligatorio)** | `PUT/GET /api/local/:id/plano`, `GET /api/local/:id/mesas-ocupadas`, CRUD de mesas, reservas `con-lugar` con las mismas reglas que las de servicios, no borrar una mesa con reservas futuras, pruebas. El front ya llama a esas rutas. Ver sección 2 bis. | Decidido por el dueño: tiene que estar en la V1. Es lo que más pesa (+14 puntos) y la parte más grande que queda. Se puede hacer ya, sin esperar a nadie. | — |
-| 2 | **Correo real** | Resend con dominio, `AUTH_REQUIRE_EMAIL_VERIFICATION=true`, recuperar contraseña probada de punta a punta. | Sin correo nadie recupera su cuenta: bloquea abrir. | Cuenta de Resend y dominio |
-| 3 | **Producción** | Hosting en la misma región que Neon (us-east-2), `NODE_ENV=production`, `trust proxy`, cookies, CORS con el dominio real, registros y alertas de 500/503. | Sin esto no hay app pública. | Elegir hosting |
-| 4 | **Antibots** | Cloudflare Turnstile en registro y recuperar contraseña. | El límite de ritmo ya frena lo grueso; esto frena las cuentas falsas. | Claves de Cloudflare |
-| 5 | **Descubre: feed paginado y jobs** | `GET /descubre?cursor=&limite=`, quitar `locales.json` del JS del front, encender ranking y exposición. | +3,5 puntos y menos datos para el móvil. | — |
-| 6 | **«Avísame cuando abra»** | Tabla `avisos_apertura`, rutas, tarea por minuto y aviso `abre_local` (hoy en `localStorage`). | +2,4 puntos; el front ya lo tiene. | — |
-| 7 | **Panel del agente** | Rechazar con motivo, moderar opiniones y los textos de `ficha.categoria`. | Hoy solo existe aprobar. | Diseño del front |
-| 8 | **Detalles** | Editar la opinión propia, fotos con Cloudinary de punta a punta, suscripciones en el backend. | Bajo impacto cada uno. | — |
+| ID | Hallazgo (28-11, revisando el panel del dueño) | Cómo quedó |
+|---|---|---|
+| F-31 | «Pausar agenda» no frenaba nada con backend. | 409 `AGENDA_EN_PAUSA` en el servidor. |
+| F-32 | «Cliente express» solo vivía en la pantalla y no ocupaba el turno. | Se guarda en el servidor y ocupa su turno o su mesa. |
+| F-33 | No había días libres ni vacaciones. | `bloqueos_agenda` con su hoja en el panel. |
+| F-34 | En los locales de suscripción el dueño veía socios de la demo y las solicitudes de los clientes nunca le llegaban; los cambios de su ficha tampoco salían del navegador. | Suscripciones en el servidor (`/api/suscripciones`) y la ficha se guarda en el servidor. |
+
+### Pendiente, en orden de prioridad (reordenado el 28-11 por la tarde)
+
+Lo que queda **ya no son fallos**: casi todo depende de cuentas de terceros o de decisiones de producto.
+
+| # | Qué | Por qué | Depende de |
+|---|---|---|---|
+| 1 | **Correo real** (Resend con dominio, verificación obligatoria, recuperar contraseña de punta a punta) | Sin correo nadie recupera su cuenta: bloquea abrir. | Cuenta de Resend y dominio |
+| 2 | **Producción** (hosting en us-east-2, `NODE_ENV=production`, `trust proxy`, cookies, CORS, alertas de 500/503) | Sin esto no hay app pública. | Elegir hosting |
+| 3 | **Antibots** (Turnstile en registro y recuperar contraseña) | Frena cuentas falsas. | Claves de Cloudflare |
+| 4 | **Pantalla del agente** (cola de revisión, aprobar y rechazar; el backend ya está) | Hoy se aprueba a mano. | Diseño del front |
+| 5 | **Ideas para el dueño** que quedan (abajo): servicios de ejemplo, cartel para la vitrina, responder opiniones, mis clientes, invitar encargado | Más locales y que se queden. | Visto bueno |
+| 6 | **Probar el ranking de Descubre con datos reales** | Las tareas van encendidas; con 0 opiniones reales aún no se nota. | Que haya uso |
+
+### Ideas para que el dueño quiera estar en Citaly (28-11, propuestas, sin visto bueno)
+
+Baratas, pensadas para que dar de alta un local sea fácil y quedarse valga la pena. Ninguna está decidida.
+
+| Idea | Qué es | Coste |
+|---|---|---|
+| **Servicios de ejemplo por categoría** | Al completar el local, una peluquería ya trae «Corte, Tinte, Barba» con precios orientativos que el dueño solo ajusta. | Solo front |
+| **Cartel para la vitrina** | Del QR que ya existe (`CompartirNegocio.jsx`), un PDF A4 «Reserva conmigo en Citaly» listo para imprimir (jsPDF ya está en el proyecto). | Solo front |
+| ~~**«Esta semana te vieron N personas»**~~ | **Hecho (0.3)**: la línea en el panel. Falta, si se quiere, el aviso semanal. | Bajo (una consulta) |
+| **Responder a las opiniones** | El dueño contesta una vez a cada opinión; sale debajo en la ficha. | Bajo (una columna y una ruta) |
+| **Mis clientes** | Lista de quién vino, cuántas veces y cuándo fue la última; con la asistencia que ya se marca. | Bajo (sale de `citas`) |
+| **Invitar a un encargado** | `local_miembros` ya admite encargados; falta invitar por correo o enlace. | Bajo-medio |
+| ~~**Aceptar solo** y **días libres**~~ | **Hechos (0.3).** | Bajo |
 
 ### Backlog (ya repartido arriba)
 

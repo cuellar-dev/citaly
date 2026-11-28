@@ -191,6 +191,8 @@ Los servicios de `src/services/` son la frontera: las pantallas no tocan `localS
 
 ## Plano de la sala (editor de mesas)
 
+> **HECHO en el backend (28-11-2026, migración 015):** `PUT/GET /api/local/:id/plano`, la tabla `mesas` al día al guardar, `GET /api/local/:id/mesas-ocupadas`, `POST /api/citas/mesa` (una mesa o varias juntas, tabla `cita_mesas`) y no quitar una mesa con reservas futuras. El front ya las usa. Detalle: `docs/revision-backend-pruebas-2026-11-27.md`, sección 0.2.
+
 Hoy el plano se guarda en el navegador (ficha del local). Para el backend:
 
 - `PUT /api/local/:id/plano` y `GET` dentro del local: guardar el JSON del plano tal cual (`version`, `tamano`, `forma`, `pisos`, `piezas`, `juntas`). Validar en el servidor con las mismas reglas que `src/plano/modelo.js` (`validarPlano`): lista blanca de tipos, enteros acotados, textos limpios, límites (3 pisos, 150 piezas, 80 mesas, 40 juntas).
@@ -201,6 +203,8 @@ Hoy el plano se guarda en el navegador (ficha del local). Para el backend:
 - No borrar una mesa con reservas futuras (el front ya lo bloquea; el servidor también debería).
 
 ## «Avísame cuando abra» (ficha del local)
+
+> **HECHO en el backend (28-11-2026, migración 015):** tabla `avisos_apertura`, `POST/DELETE/GET /api/avisos-apertura`, el servidor calcula cuándo abre y la tarea de cada minuto manda el aviso `abre_local`. El front ya lo pide al servidor cuando hay backend. Sigue sin push ni correo.
 
 **Hoy (24-11-2026).** En la ficha de un local cerrado hay un botón «Avísame cuando abra» junto al chip de Cerrado (`src/components/DetalleLocal/BotonAvisoApertura.jsx`). Solo funciona en el front: `src/services/avisosApertura.js` guarda en `localStorage` (`citaly_avisos_apertura`) el local y la próxima hora de apertura (`proximaAperturaFecha()` en `src/utils/descubre.js`). Cuando llega esa hora, `notisApertura()` mete un aviso de tipo `abre` en `getNotificaciones()` (Notificaciones y campana). Solo en ese navegador, y no llega como push.
 

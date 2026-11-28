@@ -420,3 +420,102 @@
 :root[data-tema='claro'] .resumen-negocio-accion--pausa {
   color: var(--yellow-texto);
 }
+
+/* ── Días libres, «Aceptar solo» y «te vieron N personas» (backend 016) ── */
+.resumen-negocio-accion--libres {
+  --tono: var(--yellow-color, #ffd166);
+  animation-delay: 0.32s;
+}
+
+.resumen-negocio-accion--solo {
+  justify-content: flex-start;
+  animation-delay: 0.36s;
+}
+
+.resumen-negocio-solo-texto {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  flex: 1;
+  min-width: 0;
+}
+
+.resumen-negocio-solo-texto small {
+  font-size: 11px;
+  font-weight: 600;
+  opacity: 0.7;
+}
+
+.resumen-negocio-interruptor {
+  position: relative;
+  flex-shrink: 0;
+  width: 34px;
+  height: 20px;
+  border-radius: 999px;
+  background: rgb(var(--tinte) / calc(0.16 * var(--tinte-fuerza)));
+  transition: background-color 0.2s ease;
+}
+
+.resumen-negocio-interruptor::after {
+  content: '';
+  position: absolute;
+  top: 3px;
+  left: 3px;
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  background: var(--fonts-color-primary, #f0f0f0);
+  transition: transform 0.2s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.resumen-negocio-accion--solo-activo .resumen-negocio-interruptor {
+  background: var(--tono);
+}
+
+.resumen-negocio-accion--solo-activo .resumen-negocio-interruptor::after {
+  transform: translateX(14px);
+}
+
+.resumen-negocio-vistas {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  margin: 0;
+  padding: 10px 14px;
+  border-radius: 14px;
+  background: color-mix(in srgb, var(--primary-color, #00c2ad) 7%, var(--superficie-honda));
+  color: var(--fonts-color-secondary, #c8c8c8);
+  font-size: 13px;
+  line-height: 1.45;
+  animation: resumen-negocio-entra 0.6s cubic-bezier(0.22, 1, 0.36, 1) 0.4s both;
+}
+
+.resumen-negocio-vistas svg {
+  flex-shrink: 0;
+  margin-top: 2px;
+  color: var(--primary-color, #00c2ad);
+}
+
+.resumen-negocio-vistas b {
+  color: var(--fonts-color-primary, #f0f0f0);
+}
+
+.resumen-negocio-vistas-cambio {
+  margin-left: 6px;
+  font-size: 12px;
+  font-weight: 700;
+  white-space: nowrap;
+  opacity: 0.8;
+}
+
+.resumen-negocio-vistas-cambio--sube {
+  color: var(--primary-color, #00c2ad);
+  opacity: 1;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .resumen-negocio-interruptor,
+  .resumen-negocio-interruptor::after {
+    transition: none;
+  }
+}

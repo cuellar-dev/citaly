@@ -3,7 +3,7 @@ import { addDays, format, parse } from 'date-fns'
 import { es } from 'date-fns/locale'
 import gsap from 'gsap'
 import { useGSAP } from '@gsap/react'
-import { Banknote, CalendarDays, EyeOff, FileDown, Images, LayoutGrid, MessageSquareQuote, Pencil, Scissors, Timer, UserPlus, Users, UtensilsCrossed, ZapOff } from 'lucide-react'
+import { Banknote, CalendarDays, CalendarOff, EyeOff, FileDown, Images, LayoutGrid, MessageSquareQuote, Pencil, Scissors, Timer, UserPlus, Users, UtensilsCrossed, ZapOff } from 'lucide-react'
 import CabeceraNegocio from '../components/Negocio/CabeceraNegocio.jsx'
 import CitaDueno from '../components/Negocio/CitaDueno.jsx'
 import FichaLocal from '../components/Negocio/FichaLocal.jsx'
@@ -26,6 +26,7 @@ import { PaginaEsqueleto } from '../components/Esqueletos/Esqueletos.jsx'
 import { reservasMesaDemo } from '../data/reservasMesaDemo.js'
 import { mesasDeLocal } from '../utils/mesas.js'
 import ContenidoModalNegocio from '../components/Negocio/modales/ContenidoModalNegocio.jsx'
+import ModalDiasLibres from '../components/Negocio/modales/ModalDiasLibres.jsx'
 import ModalNegocioShell from '../components/Negocio/ModalNegocioShell.jsx'
 import ResumenNegocio from '../components/Negocio/ResumenNegocio.jsx'
 import TiraDias from '../components/Negocio/TiraDias.jsx'
@@ -33,8 +34,13 @@ import { DIAS_ADELANTE, DIAS_ATRAS, citasNegocioDemo } from '../data/citasNegoci
 import { hayApi } from '../services/api.js'
 import { getLocalById } from '../services/locales.js'
 import {
+  abrirDiasApi,
   aceptarCitaApi,
   cargarCitasDelLocal,
+  cargarDiasLibresApi,
+  cargarEstadisticasApi,
+  cerrarDiasApi,
+  crearExpressApi,
   proponerHoraApi,
   rechazarCitaApi,
   retirarPropuestaApi,
@@ -78,6 +84,7 @@ const MODALES = {
   estimado: { titulo: 'Estimado', subtitulo: 'Dinero del día', tono: 'verde', Icono: Banknote },
   pausa: { titulo: 'Pausar agenda', subtitulo: 'Cerrar reservas un rato', tono: 'amarillo', Icono: ZapOff },
   express: { titulo: 'Cliente express', subtitulo: 'Llega sin reserva', tono: 'verde', Icono: UserPlus },
+  libres: { titulo: 'Días libres', subtitulo: 'Festivos, tardes y vacaciones', tono: 'amarillo', Icono: CalendarOff },
   opiniones: { titulo: 'Opiniones', subtitulo: 'Lo que dicen de tu local', tono: 'verde', Icono: MessageSquareQuote },
   galeria: { titulo: 'Galería', subtitulo: 'Fotos del local', tono: 'verde', Icono: Images },
   editar: { titulo: 'Editar local', subtitulo: 'Datos de tu ficha', tono: 'verde', Icono: Pencil },
@@ -319,6 +326,20 @@ function NegocioAgenda({ idLocal, cabeceraExtra }) {
      pedir cada 30 s (llegan reservas nuevas mientras el dueño mira). */
   const conServidor = hayApi && Boolean(local?.propio)
   const [errorCitas, setErrorCitas] = useState(null)
+  /* Sube para volver a pedir las citas al momento (p. ej. tras un cliente express). */
+  const [vuelta, setVuelta] = useState(0)
+  /* «Esta semana te vieron N personas» (backend 016). */
+  const [vistas, setVistas] = useState(null)
+  useEffect(() => {
+    if (!conServidor) return undefined
+    let vivo = true
+    cargarEstadisticasApi(idLocal)
+      .then((e) => vivo && setVistas(e))
+      .catch(() => {})
+    return () => {
+      vivo = false
+    }
+  }, [conServidor, idLocal])
 
   useEffect(() => {
     let vivo = true
@@ -345,7 +366,7 @@ function NegocioAgenda({ idLocal, cabeceraExtra }) {
       vivo = false
       clearInterval(id)
     }
-  }, [conServidor, idLocal])
+  }, [conServidor, idLocal, vuelta])
 
   /* El resumen de arriba (siguiente, ocupación, estimado) es siempre de hoy.
      La lista de abajo es del día elegido. */
@@ -474,6 +495,35 @@ function NegocioAgenda({ idLocal, cabeceraExtra }) {
     return guardarFicha({ urls, url: foto === local.url ? urls[0] : local.url })
   }
 
+  /* Días libres: con backend en el servidor; en la demo, en la ficha de este navegador. */
+  const diasLibres = conServidor
+    ? {
+        cargar: () => cargarDiasLibresApi(idLocal),
+        cerrar: async (datos) => {
+          const r = await cerrarDiasApi(idLocal, datos)
+          setVuelta((v) => v + 1)
+          return r
+        },
+        abrir: (grupo) => abrirDiasApi(idLocal, grupo),
+      }
+    : {
+        cargar: async () => getLocalById(idLocal)?.diasLibres ?? [],
+        cerrar: async (datos) => {
+          const b = {
+            grupo: nuevoId('libre'),
+            desde: datos.desde,
+            hasta: datos.hasta,
+            hora_inicio: datos.horaInicio,
+            hora_fin: datos.horaFin,
+            motivo: datos.motivo,
+          }
+          guardarFicha({ diasLibres: [...(getLocalById(idLocal)?.diasLibres ?? []), b] })
+          return { reservasAfectadas: 0 }
+        },
+        abrir: async (grupo) =>
+          guardarFicha({ diasLibres: (getLocalById(idLocal)?.diasLibres ?? []).filter((b) => b.grupo !== grupo) }),
+      }
+
   const pausar = (pausa) => {
     guardarFicha({ pausa })
     cerrarModal()
@@ -486,7 +536,22 @@ function NegocioAgenda({ idLocal, cabeceraExtra }) {
 
   /* El cliente express entra en la agenda de hoy ya confirmado: está en la
      puerta. Se vuelve a hoy para verlo en su sitio. */
-  const agregarCitaExpress = (datos) => {
+  const [errorExpress, setErrorExpress] = useState(null)
+  const agregarCitaExpress = async (datos) => {
+    /* Con backend se guarda en el servidor y OCUPA el turno: nadie puede
+       reservar esa hora por la app (antes solo vivía en esta pantalla). */
+    if (conServidor) {
+      try {
+        setErrorExpress(null)
+        await crearExpressApi(idLocal, datos)
+        setVuelta((v) => v + 1)
+        elegirDia(hoyClave)
+        cerrarModal()
+      } catch (error) {
+        setErrorExpress(error?.message || 'No se pudo apuntar. Prueba otra vez.')
+      }
+      return
+    }
     setCitas((prev) => [
       ...prev,
       {
@@ -578,6 +643,10 @@ function NegocioAgenda({ idLocal, cabeceraExtra }) {
         onPausarAgenda={() => abrirModal('pausa')}
         onClienteExpress={() => abrirModal('express')}
         pausa={enPausa ? { hasta: textoHasta(new Date(local.pausa.hasta)) } : null}
+        onDiasLibres={() => abrirModal('libres')}
+        aceptarSolo={Boolean(local.aceptarSolo)}
+        onAceptarSolo={(aceptarSolo) => guardarFicha({ aceptarSolo })}
+        vistas={vistas}
       />
       <div className="negocio-citas">
         <header className="negocio-citas-encabezado">
@@ -728,6 +797,8 @@ function NegocioAgenda({ idLocal, cabeceraExtra }) {
               cerrarModal()
             }}
           />
+        ) : modal?.tipo === 'libres' ? (
+          <ModalDiasLibres api={diasLibres} ahora={reloj} />
         ) : (
           <ContenidoModalNegocio
             modal={modal}
@@ -741,6 +812,7 @@ function NegocioAgenda({ idLocal, cabeceraExtra }) {
             onPausar={pausar}
             onReanudar={reanudar}
             onAgregarCita={agregarCitaExpress}
+            errorExpress={errorExpress}
           />
         )}
       </ModalNegocioShell>

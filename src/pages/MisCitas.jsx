@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import CitaServicio from '../components/CitaServicio/CitaServicio.jsx'
 import CitaLugar from '../components/CitaLugar/CitaLugar.jsx'
@@ -9,6 +9,7 @@ import SuscripcionesCliente from '../components/MisCitas/SuscripcionesCliente.js
 import ResumenCliente from '../components/MisCitas/ResumenCliente.jsx'
 import { actualizarSuscripcion, getSuscripciones } from '../services/storage.js'
 import { hayApi } from '../services/api.js'
+import { cambiarMiSuscripcionApi, misSuscripcionesApi } from '../services/suscripcionesApi.js'
 import { idUsuarioActual } from '../services/sesion.js'
 
 /* Con backend, solo las solicitudes que hizo esta cuenta (nada de la demo). */
@@ -93,7 +94,29 @@ function MisCitas() {
   const recortar = !esProximas && !todasPasadas && citasVista.length > PASADAS_VISIBLES
   const citasLista = recortar ? citasVista.slice(0, PASADAS_VISIBLES) : citasVista
 
+  /* Con backend (016) las suscripciones son las del servidor. */
+  useEffect(() => {
+    if (!hayApi) return undefined
+    let vivo = true
+    misSuscripcionesApi()
+      .then((lista) => vivo && setSuscripciones(Array.isArray(lista) ? lista : []))
+      .catch(() => {})
+    return () => {
+      vivo = false
+    }
+  }, [])
+
   const cambiarSuscripcion = (id, cambios) => {
+    if (hayApi) {
+      /* De lo que pide la tarjeta a la acción del servidor. */
+      const accion =
+        cambios.estado === 4 ? 'baja' : cambios.avisoTurno === null ? 'olvidarAviso' : cambios.turno ? 'aceptarPropuesta' : null
+      if (!accion) return
+      cambiarMiSuscripcionApi(id, accion)
+        .then((nueva) => setSuscripciones((prev) => prev.map((s) => (s.id === id ? nueva : s))))
+        .catch(() => {})
+      return
+    }
     actualizarSuscripcion(id, cambios)
     setSuscripciones(misSuscripciones())
   }

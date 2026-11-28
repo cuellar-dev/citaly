@@ -46,7 +46,11 @@ export function adaptarCitaNegocio(r) {
     creadaEn: r.creada_en ?? null,
     cliente: r.cliente_nombre || 'Cliente de Citaly',
     foto: r.cliente_foto ?? null,
-    linea: servicios.map((s) => s.nombre).join(' + ') || (r.tipo === 'con-lugar' ? 'Mesa' : 'Cita'),
+    /* Reservas de mesa (015): «Mesa 2 + Mesa 3» con las mesas que vienen del servidor. */
+    linea:
+      servicios.map((s) => s.nombre).join(' + ') ||
+      (Array.isArray(r.mesas) && r.mesas.length ? r.mesas.map((m) => m.nombre).join(' + ') : null) ||
+      (r.tipo === 'con-lugar' ? 'Mesa' : 'Cita'),
     duracion: Number(r.demora_minutos) || servicios.reduce((t, s) => t + (Number(s.duracion_minutos) || 0), 0) || 30,
     precio: Number(r.precio_total) || 0,
     personas: r.personas ?? undefined,
@@ -54,6 +58,9 @@ export function adaptarCitaNegocio(r) {
     canceladaPor: r.cancelada_por ?? undefined,
     ...camposDeHoraMovida(r),
     asistio: r.asistio ?? undefined,
+    /* Cliente express (016): lo apuntó el local; trae su teléfono. */
+    express: Boolean(r.express) || undefined,
+    telefono: r.cliente_telefono ?? undefined,
     deApi: true,
   }
 }
@@ -87,3 +94,29 @@ export const proponerHoraApi = (localId, citaId, { fecha, horario }) =>
   pedir(rutaPropuesta(localId, citaId), { metodo: 'PATCH', cuerpo: { fecha, horario } })
 
 export const retirarPropuestaApi = (localId, citaId) => pedir(rutaPropuesta(localId, citaId), { metodo: 'DELETE' })
+
+/* ─── Panel del dueño, segunda parte (backend 016) ─────────────────────── */
+
+/** Cliente express: llega sin reserva y ocupa su turno de hoy de verdad. */
+export const crearExpressApi = (localId, { horario, cliente, telefono, servicioId, mesaId, personas }) =>
+  pedir(`/api/citas/local/${encodeURIComponent(localId)}/express`, {
+    metodo: 'POST',
+    cuerpo: {
+      horario,
+      cliente_nombre: cliente,
+      cliente_telefono: telefono || null,
+      serviciosIds: servicioId ? [servicioId] : [],
+      mesaIds: mesaId ? [mesaId] : undefined,
+      personas,
+    },
+  })
+
+/** Días libres: los de hoy en adelante, cerrar y volver a abrir. */
+export const cargarDiasLibresApi = (localId) => pedir(`/api/local/${encodeURIComponent(localId)}/bloqueos`)
+export const cerrarDiasApi = (localId, datos) =>
+  pedir(`/api/local/${encodeURIComponent(localId)}/bloqueos`, { metodo: 'POST', cuerpo: datos })
+export const abrirDiasApi = (localId, grupo) =>
+  pedir(`/api/local/${encodeURIComponent(localId)}/bloqueos/${encodeURIComponent(grupo)}`, { metodo: 'DELETE' })
+
+/** «Esta semana te vieron N personas». */
+export const cargarEstadisticasApi = (localId) => pedir(`/api/local/${encodeURIComponent(localId)}/estadisticas`)

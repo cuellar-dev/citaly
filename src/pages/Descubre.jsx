@@ -32,6 +32,7 @@ import { getImpresiones } from '../services/impresiones.js'
 import { contarFiltro, getUsoFiltros } from '../services/usoFiltros.js'
 import { getAnonimoId } from '../services/identidad.js'
 import { hayApi } from '../services/api.js'
+import { cargarDemo } from '../data/cargaDemo.js'
 import { cargarResumen } from '../services/descubreApi.js'
 import { useImpresiones } from '../hooks/useImpresiones.js'
 import { useOcultarAlBajar } from '../hooks/useOcultarAlBajar.js'
@@ -82,8 +83,10 @@ function Descubre() {
       .then((lista) => {
         if (vivo) setFuente({ estado: lista.length ? 'api' : 'vacio', locales: lista })
       })
-      .catch((error) => {
+      .catch(async (error) => {
         console.warn('[Descubre] El backend no respondió; uso los datos de demo.', error)
+        /* Con backend la demo va en un trozo aparte: se pide ahora si aún no llegó. */
+        await cargarDemo().catch(() => {})
         if (vivo) setFuente({ estado: 'demo', locales: getAllLocales() })
       })
     return () => {

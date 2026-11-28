@@ -7,6 +7,7 @@ import { citasDemo } from './data/citasDemo.js'
 import { suscripcionesDemo } from './data/suscripcionesDemo.js'
 import { recargarUnaVez } from './utils/recarga.js'
 import { hayApi } from './services/api.js'
+import { cargarDemo } from './data/cargaDemo.js'
 
 /* DEMO: siembra citas de ejemplo en localStorage. Con backend no: las citas
    de mentira se mezclarían con las de una cuenta de verdad. */
@@ -24,8 +25,22 @@ window.addEventListener('vite:preloadError', (event) => {
   if (recargarUnaVez()) event.preventDefault()
 })
 
-createRoot(document.getElementById('root')).render(
-  <StrictMode>
-    <App />
-  </StrictMode>,
-)
+const pintar = () =>
+  createRoot(document.getElementById('root')).render(
+    <StrictMode>
+      <App />
+    </StrictMode>,
+  )
+
+/* El catálogo de la demo va en un trozo aparte (data/cargaDemo.js). Sin
+   backend es la app entera: se espera a tenerlo. Con backend no hace falta
+   para pintar: se pide cuando el navegador queda libre. */
+if (hayApi) {
+  pintar()
+  const cuandoLibre = window.requestIdleCallback ?? ((fn) => setTimeout(fn, 1500))
+  cuandoLibre(() => cargarDemo().catch(() => {}))
+} else {
+  cargarDemo()
+    .catch(() => {})
+    .finally(pintar)
+}

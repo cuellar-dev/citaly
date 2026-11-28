@@ -27,7 +27,16 @@ function adaptarNoti(n) {
     hora_propuesta: 'nuevaHora',
     propuesta_aceptada: 'aceptoHora',
     propuesta_cancelada: 'cancelo',
+    /* 015: «Avísame cuando abra» y el equipo rechazó tu local. */
+    abre_local: 'abre',
+    local_rechazado: 'resumen',
   }[n.tipo] ?? 'resumen'
+  const enlace =
+    n.tipo === 'abre_local' && n.local_id
+      ? `/local/${n.local_id}`
+      : n.tipo === 'local_rechazado' || negocio
+        ? '/negocio'
+        : '/citas'
   return {
     id: n.id,
     deApi: true,
@@ -37,7 +46,8 @@ function adaptarNoti(n) {
     texto: n.cuerpo,
     creadaEn: n.programada_para ?? n.creado_en,
     leida: Boolean(n.leida),
-    enlace: negocio ? '/negocio' : '/citas',
+    enlace,
+    ...(n.tipo === 'abre_local' ? { accion: 'Ver el local' } : null),
     /* La cuenta atrás solo mientras la cita siga pendiente de verdad. */
     ...(tipo === 'reserva' && Number(n.cita_estado) === 0 ? { plazo: 15, accion: 'Ver y aceptar' } : null),
     /* Hora nueva: la cuenta atrás va hasta que vence la propuesta. */

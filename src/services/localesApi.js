@@ -28,6 +28,8 @@ const A_COLUMNA = {
   telefono: 'telefono',
   whatsapp: 'whatsapp',
   intervaloMinutos: 'intervalo_minutos',
+  /* 016: las reservas entran ya aceptadas. */
+  aceptarSolo: 'aceptar_solo',
   tipo: 'tipo',
   completado: 'completado',
   oculto: 'oculto',
@@ -40,6 +42,8 @@ const NO_SE_GUARDA = new Set([
   'lugar', 'suscripcion', 'points', 'opiniones', 'comentarios',
   'servicios', 'iconos', 'dias', 'horarioApertura', 'horarioCierre', 'horario',
   'categoria',
+  /* El plano va por su ruta (PUT /api/local/:id/plano, 015), no en la ficha. */
+  'plano',
 ])
 
 /** De una fila del backend (GET /:id o /mios) a la forma de locales.json. */
@@ -87,9 +91,19 @@ export function adaptarLocalApi(r) {
     oculto: Boolean(r.oculto),
     creadoEn: r.creado_en ?? null,
     aprobadoEn: r.aprobado_en ?? null,
+    aceptarSolo: Boolean(r.aceptar_solo),
+    /* Si el equipo lo rechazó (015): por qué. */
+    motivoRechazo: r.motivo_rechazo ?? null,
+    /* El plano de sala guardado en el servidor (015). Uno viejo en la ficha
+       solo vale si aún no hay otro. */
+    plano: r.plano ?? ficha.plano ?? undefined,
     deApi: true,
   }
 }
+
+/** Guarda el plano de sala (015): el servidor lo limpia y pone al día las mesas. */
+export const guardarPlanoApi = (id, plano) =>
+  pedir(`/api/local/${encodeURIComponent(id)}/plano`, { metodo: 'PUT', cuerpo: { plano }, espera: 20000 })
 
 /** Cambios del front → cuerpo de PUT /api/local/:id. */
 export function cuerpoCambios(cambios) {

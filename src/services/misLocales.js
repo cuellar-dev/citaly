@@ -1,6 +1,6 @@
 import { idUsuarioActual } from './sesion.js'
 import { hayApi } from './api.js'
-import { borrarLocalApi, cargarMisLocalesApi, cargarOpinionesApi, crearLocalApi, guardarCambiosApi, subirFotosDeCambios } from './localesApi.js'
+import { borrarLocalApi, cargarMisLocalesApi, cargarOpinionesApi, crearLocalApi, guardarCambiosApi, guardarPlanoApi, subirFotosDeCambios } from './localesApi.js'
 import { banderasDeTipo } from '../data/tiposLocal.js'
 import { getMunicipio, getProvincia } from '../data/cuba.js'
 import { claveNombre, limpiar } from '../utils/validarLocal.js'
@@ -168,6 +168,9 @@ let cola = Promise.resolve()
 function mandarCambios(id, cambios) {
   cola = cola
     .then(async () => {
+      /* El plano de sala va por su propia ruta (015): el servidor lo limpia,
+         pone al día las mesas y no deja quitar una con reservas futuras. */
+      if (cambios.plano !== undefined) await guardarPlanoApi(id, cambios.plano)
       const conFotos = await subirFotosDeCambios(id, cambios)
       const respuesta = await guardarCambiosApi(id, conFotos)
       /* Las fotos ya son URLs de Cloudinary y los servicios nuevos tienen id

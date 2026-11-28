@@ -1,6 +1,6 @@
 import { addDays, format } from 'date-fns'
 import { es } from 'date-fns/locale'
-import locales from './locales.json'
+import { localesJsonDemo } from './cargaDemo.js'
 
 /* Notificaciones de prueba de la cuenta de Laura (dueña de Sara).
 
@@ -19,7 +19,7 @@ function hace(minutos) {
 /* El resumen del día sale a la hora de cierre del local: si hoy ya cerró es
    el de hoy, si no, el de ayer. */
 function cierreDelDia(idLocal) {
-  const [h, m] = (locales.find((l) => l.id === idLocal)?.horarioCierre ?? '18:00').split(':').map(Number)
+  const [h, m] = (localesJsonDemo().find((l) => l.id === idLocal)?.horarioCierre ?? '18:00').split(':').map(Number)
   const cierre = new Date()
   cierre.setHours(h, m, 0, 0)
   if (cierre > new Date()) cierre.setDate(cierre.getDate() - 1)

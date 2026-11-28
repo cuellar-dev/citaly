@@ -52,10 +52,32 @@ export function adaptarResumen(r) {
   }
 }
 
+/* El feed llega por páginas y YA ORDENADO por el ranking del servidor
+   (GET /api/descubre/feed, 28-11-2026). Se piden como mucho MAX_PAGINAS de
+   LIMITE: los mejores locales, no el catálogo entero. Así, cuando haya miles,
+   el móvil no se los baja todos. Si el servidor aún no tiene /feed (versión
+   vieja), se usa el resumen de siempre. */
+const LIMITE = 50
+const MAX_PAGINAS = 4
+
 export async function cargarResumen({ provincia = null } = {}) {
-  const ruta = provincia ? `/api/descubre/local/resumen?provincia=${encodeURIComponent(provincia)}` : '/api/descubre/local/resumen'
-  const datos = await pedir(ruta)
-  return (Array.isArray(datos) ? datos : []).map(adaptarResumen)
+  const filtro = provincia ? `&provincia=${encodeURIComponent(provincia)}` : ''
+  try {
+    const todos = []
+    let cursor = null
+    for (let i = 0; i < MAX_PAGINAS; i++) {
+      const pagina = await pedir(`/api/descubre/feed?limite=${LIMITE}${filtro}${cursor ? `&cursor=${encodeURIComponent(cursor)}` : ''}`)
+      todos.push(...(Array.isArray(pagina?.locales) ? pagina.locales : []))
+      cursor = pagina?.siguiente ?? null
+      if (!cursor) break
+    }
+    return todos.map(adaptarResumen)
+  } catch (error) {
+    if (error?.status !== 404) throw error
+    const ruta = provincia ? `/api/descubre/local/resumen?provincia=${encodeURIComponent(provincia)}` : '/api/descubre/local/resumen'
+    const datos = await pedir(ruta)
+    return (Array.isArray(datos) ? datos : []).map(adaptarResumen)
+  }
 }
 
 /** Manda un lote de impresiones. keepalive: sale aunque se cierre la pestaña. */

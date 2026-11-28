@@ -1,10 +1,13 @@
-import { useCallback, useMemo, useRef, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { Navigate, useNavigate, useParams } from 'react-router-dom'
 import { format, parse } from 'date-fns'
 import { es } from 'date-fns/locale'
 import { CalendarDays, LayoutGrid, Users } from 'lucide-react'
 import IconoWhatsApp from '../components/IconoWhatsApp/IconoWhatsApp.jsx'
-import { getLocalById } from '../services/locales.js'
+import { hayApi } from '../services/api.js'
+import { mesasOcupadasApi, reservarMesaApi } from '../services/reservasApi.js'
+import { useLocal } from '../hooks/useLocal.js'
+import { PaginaEsqueleto } from '../components/Esqueletos/Esqueletos.jsx'
 import { cobroDeMesa, reservaMesaDe } from '../utils/mesas.js'
 import { useCitas } from '../hooks/useCitas.js'
 import { useReserva } from '../hooks/useReserva.js'
@@ -43,19 +46,38 @@ const TOPE_BOTONES = 20
 
 function ReservarConLugar() {
   const { id } = useParams()
-  const local = getLocalById(id)
+  /* Con backend la ficha se pide fresca: trae el plano que guardó el dueño. */
+  const { local, fresco } = useLocal(id)
   const navigate = useNavigate()
   const { citas, agregarCita } = useCitas()
+  const [ocupadasApi, setOcupadasApi] = useState([])
+  const [enviando, setEnviando] = useState(false)
+  const [errorEnvio, setErrorEnvio] = useState(null)
+  const [vuelta, setVuelta] = useState(0)
+  useEffect(() => {
+    if (!hayApi) return undefined
+    let vivo = true
+    mesasOcupadasApi(id)
+      .then((lista) => {
+        if (vivo) setOcupadasApi(lista)
+      })
+      .catch(() => {})
+    return () => {
+      vivo = false
+    }
+  }, [id, vuelta])
 
   const plano = useMemo(() => (local ? planoDeLocal(local) : null), [local])
-  /* Reservas del local para saber qué mesas están cogidas a cada hora: hoy,
-     las de demo más las del propio usuario. Con backend:
-     GET /api/local/:id/mesas-ocupadas (ver docs/pendientes-backend.md). */
+  /* Reservas del local para saber qué mesas están cogidas a cada hora. Con
+     backend, las del servidor (de todos los clientes, sin datos de nadie:
+     GET /api/local/:id/mesas-ocupadas). Sin backend, las de demo más las del
+     propio usuario. */
   const reservasLocal = useMemo(() => {
     if (!local?.lugar) return []
+    if (hayApi) return ocupadasApi
     const propias = citas.filter((c) => c.localId === id)
     return [...reservasMesaDemo(local), ...propias]
-  }, [local, citas, id])
+  }, [local, citas, id, ocupadasApi])
 
   const [personas, setPersonas] = useState(null)
   /* { tipo: 'mesa' | 'junta', id } */
@@ -81,6 +103,14 @@ function ReservarConLugar() {
 
   if (local && !local.lugar) {
     return <Navigate to={`/local/${id}/reservar-cita`} replace />
+  }
+
+  if (!local && !fresco) {
+    return (
+      <section className="reserva reserva--centrada" aria-busy="true">
+        <PaginaEsqueleto />
+      </section>
+    )
   }
 
   if (!local) {
@@ -202,8 +232,39 @@ function ReservarConLugar() {
   const cobro = hayMesa ? cobroDeMesa(local, mesasElegidas[0]) : { precio: 0, consumoMinimo: 0 }
   const consumo = hayMesa && cobro.precio === 0 && cobro.consumoMinimo ? `${cobro.consumoMinimo} CUP a consumir` : null
 
-  function confirmar() {
-    if (!todoListo) return
+  async function confirmar() {
+    if (!todoListo || enviando) return
+    if (hayApi) {
+      if (!fresco) {
+        setErrorEnvio('Un segundo: estamos trayendo el plano del local.')
+        return
+      }
+      setEnviando(true)
+      setErrorEnvio(null)
+      try {
+        await reservarMesaApi({
+          localId: id,
+          fecha: format(reserva.fecha, 'yyyy-MM-dd'),
+          horario: reserva.horario,
+          personas,
+          mesaIds: elegidas,
+        })
+        setPersonas(null)
+        setSeleccion(null)
+        reserva.reiniciarFechaYHora()
+        setConfirmada(true)
+      } catch (error) {
+        /* Alguien cogió esa mesa mientras mirabas: se vuelve a pedir el plano ocupado. */
+        if (error?.status === 409) {
+          setVuelta((v) => v + 1)
+          setSeleccion(null)
+        }
+        setErrorEnvio(error?.message || 'No se pudo guardar la reserva. Prueba otra vez.')
+      } finally {
+        setEnviando(false)
+      }
+      return
+    }
     agregarCita({
       id: crypto.randomUUID(),
       esLugar: true,
@@ -274,7 +335,8 @@ function ReservarConLugar() {
           valor={hayMesa ? formatearPrecio(cobro.precio) : '—'}
           nota={consumo}
           texto={juntaElegida ? 'Reservar las mesas' : 'Confirmar mesa'}
-          falta={falta}
+          falta={enviando ? 'Guardando tu reserva…' : falta}
+          aviso={errorEnvio}
           onConfirmar={confirmar}
         />
       }

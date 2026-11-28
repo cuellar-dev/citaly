@@ -25,6 +25,9 @@ import ContenidoFichaLocal from '../modales/ContenidoFichaLocal.jsx'
 import ContenidoPlanes from '../modales/ContenidoPlanes.jsx'
 import AvisoBreve from '../../DetalleLocal/AvisoBreve.jsx'
 import ContenidoSocios from './ContenidoSocios.jsx'
+import { hayApi } from '../../../services/api.js'
+import { actualizarMiLocal } from '../../../services/misLocales.js'
+import { apuntarSocioApi, cambiarSocioApi, cargarSociosApi, cobrarSocioApi } from '../../../services/suscripcionesApi.js'
 import ResumenSocios from './ResumenSocios.jsx'
 import SocioDueno from './SocioDueno.jsx'
 import TurnosSocios from './TurnosSocios.jsx'
@@ -103,6 +106,37 @@ function NegocioSuscripcion({ idLocal, ahora, cabeceraExtra }) {
     /* Un local recién creado empieza sin socios de mentira. */
     return inicial?.propio ? [] : sociosDemo(inicial, ahora)
   })
+  /* Con backend (016), el local propio enseña sus socios de verdad y cada
+     cambio se guarda en el servidor; su respuesta sustituye al socio. */
+  const conServidor = hayApi && Boolean(local?.propio)
+  const [vuelta, setVuelta] = useState(0)
+  useEffect(() => {
+    if (!conServidor) return undefined
+    let vivo = true
+    const traer = () =>
+      cargarSociosApi(idLocal)
+        .then((lista) => vivo && setSocios(Array.isArray(lista) ? lista : []))
+        .catch(() => {})
+    traer()
+    const t = setInterval(traer, 60000)
+    return () => {
+      vivo = false
+      clearInterval(t)
+    }
+  }, [conServidor, idLocal, vuelta])
+  /* Manda el cambio al servidor; si falla, avisa y vuelve a pedir la lista. */
+  const enServidor = (promesa, { quitar = null } = {}) => {
+    if (!conServidor) return
+    promesa
+      .then((socio) => {
+        if (quitar) setSocios((prev) => prev.filter((x) => x.id !== quitar))
+        else if (socio?.id) setSocios((prev) => prev.map((x) => (x.id === socio.id ? socio : x)))
+      })
+      .catch((error) => {
+        setAviso(error?.message || 'No se pudo guardar. Prueba otra vez.')
+        setVuelta((v) => v + 1)
+      })
+  }
   const [filtro, setFiltro] = useState('todos')
   const [modal, setModal] = useState(null)
   const [modalAbierto, setModalAbierto] = useState(false)
@@ -189,7 +223,8 @@ function NegocioSuscripcion({ idLocal, ahora, cabeceraExtra }) {
   const cerrarModal = useCallback(() => setModalAbierto(false), [])
 
   const guardarFicha = (cambios) => {
-    const guardado = saveFicha(idLocal, cambios)
+    /* Con backend, el local propio se guarda en el servidor (antes solo aquí). */
+    const guardado = conServidor ? actualizarMiLocal(idLocal, cambios) : saveFicha(idLocal, cambios)
     if (guardado) setLocal((prev) => ({ ...prev, ...cambios }))
     return guardado
   }
@@ -202,17 +237,20 @@ function NegocioSuscripcion({ idLocal, ahora, cabeceraExtra }) {
       pagos: [...(socio.pagos ?? []), { fecha: hoyIso, monto: situacion.cuota, recargo: situacion.recargo }],
     })
     setAviso(`Cobrado: ${situacion.total} CUP de ${socio.nombre.split(' ')[0]}`)
+    enServidor(cobrarSocioApi(idLocal, socio.id, { monto: situacion.cuota, recargo: situacion.recargo }))
   }
   const aceptar = ({ socio }) => {
     /* Entra con el pago para hoy: el primer mes se paga en el local. */
     actualizar(socio.id, { estado: 'activo', desde: hoyIso, proximoPago: hoyIso })
     actualizarSuscripcion(socio.id, { estado: 1 })
     setAviso(`${socio.nombre.split(' ')[0]} ya es cliente`)
+    enServidor(cambiarSocioApi(idLocal, socio.id, 'aceptar'))
   }
   const rechazar = ({ socio }) => {
     setSocios((prev) => prev.filter((s) => s.id !== socio.id))
     actualizarSuscripcion(socio.id, { estado: 3 })
     setAviso(`Solicitud de ${socio.nombre.split(' ')[0]} rechazada`)
+    enServidor(cambiarSocioApi(idLocal, socio.id, 'rechazar'), { quitar: socio.id })
   }
   const mover = (socio, turnoId) => {
     const origen = turnoDeSocio(turnos, socio)
@@ -227,6 +265,7 @@ function NegocioSuscripcion({ idLocal, ahora, cabeceraExtra }) {
         : {}),
     })
     setAviso(`${socio.nombre.split(' ')[0]} pasa al turno de ${destino?.texto ?? turnoId}`)
+    enServidor(cambiarSocioApi(idLocal, socio.id, 'turno', { turnoId, de: origen?.texto ?? null, a: destino?.texto ?? turnoId }))
   }
   /* Turno lleno: se le propone otro y decide él. null retira la propuesta. */
   const proponer = (socio, turnoId) => {
@@ -238,6 +277,7 @@ function NegocioSuscripcion({ idLocal, ahora, cabeceraExtra }) {
       propuesta: propuesta ? { ...propuesta, pedidoTexto: pedido?.texto ?? null, en: new Date().toISOString() } : null,
     })
     setAviso(turnoId ? `Propuesta enviada a ${socio.nombre.split(' ')[0]}` : 'Propuesta retirada')
+    enServidor(cambiarSocioApi(idLocal, socio.id, 'proponer', { turnoId, texto: destino?.texto ?? turnoId, pedidoTexto: pedido?.texto ?? null }))
   }
   /* Dijo que sí (por WhatsApp o en la tienda): su solicitud pasa a ese turno. */
   const confirmarPropuesta = (socio) => {
@@ -246,6 +286,7 @@ function NegocioSuscripcion({ idLocal, ahora, cabeceraExtra }) {
     actualizar(socio.id, { turno: p.turno, propuesta: null })
     actualizarSuscripcion(socio.id, { turno: p.turno, turnoTexto: p.texto, propuesta: null })
     setAviso(`${socio.nombre.split(' ')[0]} pide ahora el turno de ${p.texto}`)
+    enServidor(cambiarSocioApi(idLocal, socio.id, 'turno', { turnoId: p.turno, a: p.texto }))
   }
   const guardarTurnos = (cambios) => {
     guardarFicha({ turnos: { ...configTurnos, ...cambios } })
@@ -259,6 +300,7 @@ function NegocioSuscripcion({ idLocal, ahora, cabeceraExtra }) {
   const cambiarFecha = (socio, iso) => {
     actualizar(socio.id, { proximoPago: iso })
     setAviso(`${socio.nombre.split(' ')[0]} paga ahora el ${fechaCorta(iso)}`)
+    enServidor(cambiarSocioApi(idLocal, socio.id, 'fecha', { proximoPago: iso }))
   }
 
   /* PDF con todos: los que pagan (lo urgente arriba), las solicitudes y las bajas. */
@@ -449,13 +491,19 @@ function NegocioSuscripcion({ idLocal, ahora, cabeceraExtra }) {
                   onCobrar={() => cobrar(x)}
                   onAceptar={() => aceptar(x)}
                   onRechazar={() => rechazar(x)}
-                  onCambiarPlan={(planId) => actualizar(x.socio.id, { planId })}
+                  onCambiarPlan={(planId) => {
+                    actualizar(x.socio.id, { planId })
+                    enServidor(cambiarSocioApi(idLocal, x.socio.id, 'plan', { planId }))
+                  }}
                   onCambiarTurno={() => {
                     const actual = turnoDeSocio(turnos, x.socio) ?? turnos[0]
                     abrirModal('turno', { id: actual.id, moviendo: x.socio.id })
                   }}
                   onCambiarFecha={(iso) => cambiarFecha(x.socio, iso)}
-                  onBaja={() => actualizar(x.socio.id, { estado: 'baja' })}
+                  onBaja={() => {
+                    actualizar(x.socio.id, { estado: 'baja' })
+                    enServidor(cambiarSocioApi(idLocal, x.socio.id, 'baja'))
+                  }}
                 />
               ))
             )}
@@ -526,6 +574,15 @@ function NegocioSuscripcion({ idLocal, ahora, cabeceraExtra }) {
             }}
             onAgregarSocio={(socio) => {
               setSocios((prev) => [socio, ...prev])
+              /* El id lo pone el servidor: se cambia el provisional por el suyo. */
+              if (conServidor) {
+                apuntarSocioApi(idLocal, socio)
+                  .then((nuevo) => setSocios((prev) => prev.map((x) => (x.id === socio.id ? nuevo : x))))
+                  .catch((error) => {
+                    setSocios((prev) => prev.filter((x) => x.id !== socio.id))
+                    setAviso(error?.message || 'No se pudo apuntar.')
+                  })
+              }
               setFiltro('todos')
               setAviso(`${socio.nombre.split(' ')[0]} apuntado`)
               cerrarModal()

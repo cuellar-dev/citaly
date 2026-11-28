@@ -634,13 +634,16 @@ function ModalExpressMesa({ local, citas, ahora, onAgregar }) {
   const agregar = (e) => {
     e.preventDefault()
     if (!valido) return
-    onAgregar(
-      reservaDeMesa(local, mesa, {
+    onAgregar({
+      ...reservaDeMesa(local, mesa, {
         horario: hhmm(elegido.minutos),
         cliente: nombre.trim() || 'Sin nombre (en la puerta)',
         personas,
       }),
-    )
+      /* Con backend se manda la mesa por su id del plano. */
+      mesaId: mesa.id,
+      personas,
+    })
   }
 
   if (!libres.length) {
@@ -770,6 +773,7 @@ function ModalExpress({ local, citas, ahora, onAgregar }) {
       cliente: nombre.trim(),
       telefono: telefono.trim(),
       linea: servicio?.nombre ?? 'Sin servicio',
+      servicioId: servicio?.id ?? null,
       duracion: duracionAMinutos(servicio?.duracion) || Number(local.intervaloMinutos) || 30,
       precio: Number(servicio?.precio) || 0,
     })
@@ -881,6 +885,7 @@ export default function ContenidoModalNegocio({
   onPausar,
   onReanudar,
   onAgregarCita,
+  errorExpress = null,
 }) {
   if (!modal) return null
 
@@ -903,10 +908,19 @@ export default function ContenidoModalNegocio({
         />
       )
     case 'express':
-      return local.lugar ? (
-        <ModalExpressMesa local={local} citas={citas} ahora={reloj} onAgregar={onAgregarCita} />
-      ) : (
-        <ModalExpress local={local} citas={citas} ahora={reloj} onAgregar={onAgregarCita} />
+      return (
+        <>
+          {errorExpress && (
+            <p className="modal-libres-aviso modal-libres-aviso--error" role="alert">
+              {errorExpress}
+            </p>
+          )}
+          {local.lugar ? (
+            <ModalExpressMesa local={local} citas={citas} ahora={reloj} onAgregar={onAgregarCita} />
+          ) : (
+            <ModalExpress local={local} citas={citas} ahora={reloj} onAgregar={onAgregarCita} />
+          )}
+        </>
       )
     default:
       return null

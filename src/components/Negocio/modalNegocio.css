@@ -1095,3 +1095,82 @@
 :root[data-tema='claro'] .modal-negocio-vacio-luna {
   filter: none;
 }
+/* ── Días libres (ModalDiasLibres.jsx) ── */
+.modal-libres-horas {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+  margin-top: 10px;
+}
+
+.modal-libres-aviso {
+  margin: 0;
+  padding: 10px 12px;
+  border-radius: 12px;
+  background: color-mix(in srgb, var(--primary-color, #00c2ad) 10%, transparent);
+  font-size: 13px;
+  line-height: 1.45;
+}
+
+.modal-libres-aviso--error {
+  background: color-mix(in srgb, var(--red-color, #ff6b6b) 12%, transparent);
+}
+
+.modal-libres-vacio {
+  margin: 0;
+  font-size: 13px;
+  opacity: 0.7;
+}
+
+.modal-libres-lista {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.modal-libres-fila {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 12px;
+  border-radius: 12px;
+  border: 1px solid rgb(var(--tinte) / calc(0.08 * var(--tinte-fuerza)));
+}
+
+.modal-libres-fila > svg {
+  flex-shrink: 0;
+  color: var(--yellow-color, #ffd166);
+}
+
+.modal-libres-texto {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-width: 0;
+  font-size: 13.5px;
+  font-weight: 600;
+}
+
+.modal-libres-texto small {
+  font-weight: 500;
+  opacity: 0.7;
+}
+
+.modal-libres-abrir {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  min-height: 36px;
+  padding: 6px 10px;
+  border: none;
+  border-radius: 10px;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  font-size: 12.5px;
+  font-weight: 700;
+  cursor: pointer;
+}

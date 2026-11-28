@@ -3,6 +3,8 @@ import { Navigate, useNavigate, useParams, useSearchParams } from 'react-router-
 import { Clock, ReceiptText, Ticket } from 'lucide-react'
 import { getLocalById } from '../services/locales.js'
 import { saveSuscripcion } from '../services/storage.js'
+import { hayApi } from '../services/api.js'
+import { pedirSuscripcionApi } from '../services/suscripcionesApi.js'
 import { idUsuarioActual } from '../services/sesion.js'
 import { TIPOS_LOCAL, periodoDe, precioPlanTexto, tipoDeLocal } from '../utils/fichaLocal.js'
 import ReservaShell, { BarraConfirmar, BloqueReserva, ResumenReserva } from '../components/Reserva/ReservaShell.jsx'
@@ -34,6 +36,7 @@ function ReservarSuscripcion() {
   const [turnoId, setTurnoId] = useState(null)
   const [enviada, setEnviada] = useState(null)
   const [error, setError] = useState(null)
+  const [enviando, setEnviando] = useState(false)
 
   /* Los turnos con lo que ya tienen apuntado (los socios del local). */
   const turnos = useMemo(() => {
@@ -89,8 +92,22 @@ function ReservarSuscripcion() {
   const listo = Boolean(plan) && (!conTurnos || Boolean(turno))
   const falta = error ?? (!plan ? 'Elige un plan' : !listo ? 'Elige tu turno' : null)
 
-  function unirme() {
-    if (!listo) return
+  async function unirme() {
+    if (!listo || enviando) return
+    /* Con backend (016) la solicitud va al servidor y le llega al dueño. */
+    if (hayApi) {
+      setEnviando(true)
+      setError(null)
+      try {
+        const creada = await pedirSuscripcionApi(id, { planId: plan.id, turnoId: turno?.id ?? null, turnoTexto: turno?.texto ?? null })
+        setEnviada({ ...creada, plan: creada.plan ?? plan })
+      } catch (e) {
+        setError(e?.message || 'No se pudo mandar la solicitud. Prueba otra vez.')
+      } finally {
+        setEnviando(false)
+      }
+      return
+    }
     const solicitud = {
       id: crypto.randomUUID(),
       localId: id,
@@ -130,7 +147,7 @@ function ReservarSuscripcion() {
           valor={plan ? precioPlanTexto(plan) : '—'}
           nota={plan ? [`Plan ${plan.nombre}`, turno?.texto].filter(Boolean).join(' · ') : null}
           texto="Quiero unirme"
-          falta={falta}
+          falta={enviando ? 'Mandando tu solicitud…' : falta}
           onConfirmar={unirme}
         />
       }

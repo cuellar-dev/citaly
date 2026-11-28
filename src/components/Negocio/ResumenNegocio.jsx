@@ -1,4 +1,4 @@
-import { Banknote, ChevronRight, Timer, UserPlus, Users, ZapOff } from 'lucide-react'
+import { Banknote, CalendarOff, CheckCheck, ChevronRight, Eye, Timer, UserPlus, Users, ZapOff } from 'lucide-react'
 import './resumenNegocio.css'
 
 /**
@@ -16,6 +16,10 @@ function ResumenNegocio({
   onPausarAgenda,
   onClienteExpress,
   pausa = null,
+  onDiasLibres,
+  aceptarSolo = false,
+  onAceptarSolo,
+  vistas = null,
 }) {
   return (
     <section className="resumen-negocio" aria-label="Resumen del día">
@@ -54,8 +58,58 @@ function ResumenNegocio({
           <UserPlus size={17} strokeWidth={2} aria-hidden="true" />
           <span>Abierto a la calle</span>
         </button>
+        {onDiasLibres && (
+          <button type="button" className="resumen-negocio-accion resumen-negocio-accion--libres" onClick={onDiasLibres}>
+            <CalendarOff size={17} strokeWidth={2} aria-hidden="true" />
+            <span>Días libres</span>
+          </button>
+        )}
+        {onAceptarSolo && (
+          <button
+            type="button"
+            role="switch"
+            aria-checked={aceptarSolo}
+            className={`resumen-negocio-accion resumen-negocio-accion--solo${aceptarSolo ? ' resumen-negocio-accion--solo-activo' : ''}`}
+            onClick={() => onAceptarSolo(!aceptarSolo)}
+            title="Las reservas entran ya aceptadas, sin que tengas que revisarlas"
+          >
+            <CheckCheck size={17} strokeWidth={2} aria-hidden="true" />
+            <span className="resumen-negocio-solo-texto">
+              Aceptar solo
+              <small>{aceptarSolo ? 'Encendido' : 'Apagado'}</small>
+            </span>
+            <span className="resumen-negocio-interruptor" aria-hidden="true" />
+          </button>
+        )}
       </div>
+
+      {vistas && <LineaVistas vistas={vistas} />}
     </section>
+  )
+}
+
+/* «Esta semana te vieron N personas»: lo que el local gana con estar en Citaly. */
+function LineaVistas({ vistas }) {
+  const { personas = 0, personasAntes = 0, reservas = 0 } = vistas
+  const cambio = personasAntes > 0 ? Math.round(((personas - personasAntes) / personasAntes) * 100) : null
+  return (
+    <p className="resumen-negocio-vistas" aria-live="polite">
+      <Eye size={15} strokeWidth={2.25} aria-hidden="true" />
+      <span>
+        Esta semana te vieron <b>{personas} {personas === 1 ? 'persona' : 'personas'}</b> en Descubre
+        {reservas > 0 && (
+          <>
+            {' '}
+            · <b>{reservas}</b> {reservas === 1 ? 'reserva' : 'reservas'}
+          </>
+        )}
+        {cambio !== null && cambio !== 0 && (
+          <span className={`resumen-negocio-vistas-cambio${cambio > 0 ? ' resumen-negocio-vistas-cambio--sube' : ''}`}>
+            {cambio > 0 ? `+${cambio}` : cambio} % que la anterior
+          </span>
+        )}
+      </span>
+    </p>
   )
 }
 

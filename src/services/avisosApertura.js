@@ -1,13 +1,17 @@
 import { proximaAperturaFecha } from '../utils/descubre.js'
+import { hayApi, pedir } from './api.js'
+import { idUsuarioActual } from './sesion.js'
 
-/* «Avísame cuando abra», de momento SOLO en el front: se guarda en este
-   navegador la próxima hora de apertura del local y, cuando llega, aparece un
-   aviso normal en Notificaciones (y en la campana).
+/* «Avísame cuando abra». Se guarda en este navegador la próxima hora de
+   apertura del local (para pintar el botón al momento) y:
 
-   Pendiente en el backend (docs/pendientes-backend.md): tabla de
-   suscripciones + tarea que cree la notificación al abrir, para que llegue
-   en cualquier dispositivo. Cuando exista, se cambia el cuerpo de estas
-   funciones por la API sin tocar la pantalla. */
+     · sin backend (demo): cuando llega la hora, aparece un aviso normal en
+       Notificaciones (y en la campana), solo en este navegador;
+     · con backend (015): también se pide al servidor
+       (POST/DELETE /api/avisos-apertura/:localId). El servidor calcula cuándo
+       abre y su tarea de cada minuto manda el aviso «abre_local», que llega
+       en cualquier dispositivo; por eso aquí ya no se fabrica el aviso.
+       sincronizarAvisosApertura() rehace la copia con lo del servidor. */
 
 const CLAVE = 'citaly_avisos_apertura'
 export const AVISOS_APERTURA_EVENTO = 'citaly:avisos-apertura'
@@ -48,15 +52,49 @@ export function pedirAvisoApertura(local, ahora = new Date()) {
   const lista = leer().filter((a) => a.localId !== id || new Date(a.abreEn) <= ahora)
   lista.push({ localId: id, nombre: local.localName, abreEn: abreEn.toISOString(), pedidoEn: ahora.toISOString() })
   guardar(lista)
+  if (conServidor()) {
+    pedir(`/api/avisos-apertura/${encodeURIComponent(id)}`, { metodo: 'POST' })
+      /* La hora buena es la del servidor (con el horario guardado allí). */
+      .then((aviso) => aviso?.abre_en && sustituir(id, { abreEn: new Date(aviso.abre_en).toISOString() }))
+      /* El servidor no lo acepta (p. ej. ya abrió): fuera también de aquí. */
+      .catch(() => guardar(leer().filter((a) => a.localId !== id || new Date(a.abreEn) <= new Date())))
+  }
   return abreEn
 }
 
 export function quitarAvisoApertura(localId, ahora = new Date()) {
   guardar(leer().filter((a) => a.localId !== String(localId) || new Date(a.abreEn) <= ahora))
+  if (conServidor()) {
+    pedir(`/api/avisos-apertura/${encodeURIComponent(String(localId))}`, { metodo: 'DELETE' }).catch(() => {})
+  }
 }
 
-/** Los avisos que ya tocaron, con la forma que pinta FilaNoti. */
+const conServidor = () => hayApi && Boolean(idUsuarioActual())
+
+function sustituir(localId, cambios) {
+  guardar(leer().map((a) => (a.localId === localId && !a.avisado ? { ...a, ...cambios } : a)))
+}
+
+/** Con backend: la copia de este navegador pasa a ser la lista del servidor. */
+export async function sincronizarAvisosApertura() {
+  if (!conServidor()) return
+  const filas = await pedir('/api/avisos-apertura')
+  if (!Array.isArray(filas)) return
+  guardar(
+    filas.map((a) => ({
+      localId: String(a.local_id),
+      nombre: a.local_nombre,
+      abreEn: new Date(a.abre_en).toISOString(),
+      pedidoEn: a.creado_en,
+      avisado: Boolean(a.avisado_en),
+    })),
+  )
+}
+
+/** Los avisos que ya tocaron, con la forma que pinta FilaNoti. Con backend
+ *  los manda el servidor (tipo abre_local), así que aquí no se fabrican. */
 export function notisApertura(ahora = new Date()) {
+  if (hayApi) return []
   return leer()
     .filter((a) => {
       const t = new Date(a.abreEn).getTime()
