@@ -33,6 +33,9 @@ function adaptarNoti(n) {
     /* 017: el equipo aprobó tu local, y avisos de seguridad del panel. */
     local_aprobado: 'resumen',
     seguridad: 'resumen',
+    /* 018: el local te dio mesa, y al dueño: se acaba el plazo para darla. */
+    mesa_asignada: 'tuMesa',
+    mesa_por_vencer: 'darMesa',
   }[n.tipo] ?? 'resumen'
   const enlace =
     n.tipo === 'abre_local' && n.local_id
@@ -53,6 +56,11 @@ function adaptarNoti(n) {
     leida: Boolean(n.leida),
     enlace,
     ...(n.tipo === 'abre_local' ? { accion: 'Ver el local' } : null),
+    ...(n.tipo === 'mesa_asignada' ? { accion: 'Ver mi mesa' } : null),
+    /* Mesa que espera: la cuenta atrás va hasta 1 h antes de la reserva. */
+    ...(n.tipo === 'mesa_por_vencer' && Number(n.cita_estado) === 0
+      ? { plazo: plazoHasta(n.programada_para ?? n.creado_en, n.mesa_vence), accion: 'Dar la mesa' }
+      : null),
     /* La cuenta atrás solo mientras la cita siga pendiente de verdad. */
     ...(tipo === 'reserva' && Number(n.cita_estado) === 0 ? { plazo: 15, accion: 'Ver y aceptar' } : null),
     /* Hora nueva: la cuenta atrás va hasta que vence la propuesta. */
@@ -90,6 +98,24 @@ export function notisPropuestas() {
         accion: 'Ver la nueva hora',
       }
     })
+}
+
+/* Sin backend: «tu mesa está lista» sale de las reservas de mesa de este
+   navegador a las que el local ya les dio mesa (al reservar, si asigna solo,
+   o desde Mi Negocio). Con backend la manda el servidor (mesa_asignada). */
+export function notisMesas() {
+  return getCitas()
+    .filter((c) => c.esLugar && c.mesa?.codigo && c.mesaDadaEn && c.estadoReserva !== 3)
+    .map((c) => ({
+      id: `mesa-${c.id}`,
+      ambito: 'personal',
+      tipo: 'tuMesa',
+      titulo: `Tu mesa en ${c.localNombre || 'el local'} está lista`,
+      texto: `${c.mesa.codigo}${c.mesa.ubicacion ? `, ${c.mesa.ubicacion.toLowerCase()}` : ''}. Te esperan el ${diaEnFrase(c.fecha)} a las ${horaCorta(c.horario)}.`,
+      creadaEn: c.mesaDadaEn,
+      enlace: '/citas',
+      accion: 'Ver mi mesa',
+    }))
 }
 
 export async function sincronizarNotis() {
@@ -143,7 +169,7 @@ export function getNotificaciones() {
   const borradas = leer(BORRADAS_KEY)
   const base = hayApi
     ? [...(delServidor.de === idUsuarioActual() ? delServidor.lista : []), ...notisMisLocales(), ...notisApertura()]
-    : [...notificacionesDemo(), ...notisPropuestas(), ...notisMisLocales(), ...notisApertura()]
+    : [...notificacionesDemo(), ...notisPropuestas(), ...notisMesas(), ...notisMisLocales(), ...notisApertura()]
   return base
     .filter((n) => !borradas.has(n.id))
     .map((n) => ({ ...n, leida: Boolean(n.leida) || leidas.has(n.id) }))

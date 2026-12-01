@@ -2,7 +2,10 @@ import { differenceInMinutes, format, isBefore, parse } from 'date-fns'
 import { es } from 'date-fns/locale'
 import { getLocalById } from '../services/locales.js'
 import { planoDeLocal } from '../plano/local.js'
-import { HORA_PROPUESTA, venceLaPropuesta } from './estadosCita.js'
+import { HORA_PROPUESTA, venceElPlazoDeMesa, venceLaPropuesta } from './estadosCita.js'
+import { zonaIdDe, zonasConFoto } from '../plano/modelo.js'
+import { comoLlegar } from '../plano/llegar.js'
+import { reservaMesaDe } from './mesas.js'
 
 function fechaHoraCita(cita) {
   return parse(`${cita.fecha} ${cita.horario}`, 'yyyy-MM-dd HH:mm', new Date())
@@ -69,6 +72,7 @@ export function textoEstadoCita(cita, ahora = new Date()) {
     if (cita.canceladaPor === 'tiempo') return 'Se venció el plazo'
     if (cita.canceladaPor === 'local') return 'La soltó el local'
     if (cita.canceladaPor === 'sinRespuesta') return 'No contestaste a la hora nueva'
+    if (cita.canceladaPor === 'sinMesa') return 'El local no llegó a darte mesa'
     return 'Ya no cuenta'
   }
   const propuesta = vistaPropuesta(cita)
@@ -134,6 +138,12 @@ export function propsDesdeCita(cita) {
 
   if (esLugar) {
     const precio = cita.precioReserva ?? 0
+    const plano = local?.lugar ? planoDeLocal(local) : undefined
+    const ids = cita.mesa?.ids ?? (cita.mesa?.id ? [cita.mesa.id] : [])
+    const mesas = plano ? ids.map((id) => plano.piezas.find((p) => p.id === id)).filter(Boolean) : []
+    const zonaId = plano && mesas[0] ? zonaIdDe(plano, mesas[0]) : null
+    const zonaNombre = zonaId ? zonasConFoto(plano).find((z) => z.id === zonaId)?.nombre : null
+    const vence = cita.estadoReserva === 0 && !ids.length ? venceElPlazoDeMesa(cita) : null
     return {
       ...base,
       /* Reserva de grupo: no hay mesa concreta, las juntan en el local. */
@@ -143,7 +153,16 @@ export function propsDesdeCita(cita) {
       mesaId: cita.mesa?.id,
       /* Mesas juntas: todas las que ocupa la reserva. */
       mesaIds: cita.mesa?.ids ?? null,
-      plano: local?.lugar ? planoDeLocal(local) : undefined,
+      plano,
+      preferencias: cita.preferencias ?? [],
+      notas: cita.notas ?? null,
+      plazoTexto: vence ? format(vence, 'h:mm a', { locale: es }) : null,
+      /* «Tu mesa»: cómo es, fotos de su zona y cómo llegar desde la puerta. */
+      rasgos: [...new Set(mesas.flatMap((m) => m.rasgos ?? []))],
+      fotos: zonaId ? (local?.fotosZonas?.[zonaId] ?? []) : [],
+      zonaNombre,
+      comoLlegar: plano && ids.length ? comoLlegar(plano, ids) : null,
+      tolerancia: local?.reservaMesa ? reservaMesaDe(local).tolerancia : null,
       mesaCodigo: cita.mesa?.codigo,
       mesaUbicacion: cita.mesa?.ubicacion,
       capacidad: cita.mesa?.capacidad,

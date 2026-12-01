@@ -54,6 +54,10 @@ export function adaptarCitaNegocio(r) {
     duracion: Number(r.demora_minutos) || servicios.reduce((t, s) => t + (Number(s.duracion_minutos) || 0), 0) || 30,
     precio: Number(r.precio_total) || 0,
     personas: r.personas ?? undefined,
+    /* Mesas que ya tiene (id = pieza del plano). Vacío: espera que el local le dé mesa (018). */
+    mesaIds: Array.isArray(r.mesas) ? r.mesas.map((m) => m.id).filter(Boolean) : undefined,
+    preferencias: Array.isArray(r.preferencias) ? r.preferencias : undefined,
+    notas: r.notas_cliente ?? undefined,
     estadoReserva: Number(r.estado_reserva ?? 0),
     canceladaPor: r.cancelada_por ?? undefined,
     ...camposDeHoraMovida(r),
@@ -80,6 +84,13 @@ export const aceptarCitaApi = (localId, citaId) =>
   pedir(`/api/citas/${encodeURIComponent(citaId)}/local/${encodeURIComponent(localId)}/confirmar`, {
     metodo: 'PATCH',
     cuerpo: { nuevoEstado: 1 },
+  })
+
+/** Mesas (018): aceptar Y dar la mesa a la vez. No tiene vuelta atrás. */
+export const asignarMesaApi = (localId, citaId, mesaIds) =>
+  pedir(`/api/citas/${encodeURIComponent(citaId)}/local/${encodeURIComponent(localId)}/confirmar`, {
+    metodo: 'PATCH',
+    cuerpo: { nuevoEstado: 1, mesaIds },
   })
 
 export const rechazarCitaApi = (localId, citaId) =>

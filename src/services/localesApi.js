@@ -213,5 +213,12 @@ export async function subirFotosDeCambios(localId, cambios) {
   }
   if (Array.isArray(cambios.urls)) fuera.urls = await Promise.all(cambios.urls.map(subir))
   if (cambios.url !== undefined) fuera.url = await subir(cambios.url)
+  /* 018: fotos de cada zona del plano (lo que ve el cliente de su mesa). */
+  if (cambios.fotosZonas && typeof cambios.fotosZonas === 'object') {
+    const pares = await Promise.all(
+      Object.entries(cambios.fotosZonas).map(async ([zona, lista]) => [zona, await Promise.all((lista ?? []).map(subir))]),
+    )
+    fuera.fotosZonas = Object.fromEntries(pares)
+  }
   return fuera
 }

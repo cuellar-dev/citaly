@@ -1,0 +1,191 @@
+/* «Tu mesa»: lo que ve el cliente cuando el local le da mesa. Tiene que
+   sentirse como un regalo, no como un trámite: la mesa con su nombre en
+   grande, su sitio, sus fotos y cómo llegar. */
+
+.tu-mesa {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 14px;
+  border: 1.5px solid color-mix(in srgb, var(--yellow-color, #ffd166) 55%, transparent);
+  border-radius: 18px;
+  background:
+    radial-gradient(120% 80% at 0% 0%, color-mix(in srgb, var(--yellow-color, #ffd166) 13%, transparent), transparent 60%),
+    color-mix(in srgb, var(--yellow-color, #ffd166) 4%, transparent);
+  animation: tu-mesa-entra 0.45s var(--ease-out, cubic-bezier(0.22, 1, 0.36, 1));
+}
+
+@keyframes tu-mesa-entra {
+  from {
+    opacity: 0;
+    transform: translateY(8px) scale(0.985);
+  }
+}
+
+.tu-mesa-cabeza {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.tu-mesa-icono {
+  display: grid;
+  place-items: center;
+  width: 46px;
+  height: 46px;
+  flex-shrink: 0;
+  border-radius: 16px;
+  background: var(--yellow-color, #ffd166);
+  color: #2a2206;
+}
+
+.tu-mesa-cabeza p {
+  margin: 0;
+}
+
+.tu-mesa-eyebrow {
+  color: var(--yellow-texto, #ffd166);
+  font-size: 11.5px;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.tu-mesa-nombre {
+  font-family: var(--font-familyDrink);
+  font-size: 1.6rem;
+  font-weight: 600;
+  line-height: 1.1;
+}
+
+.tu-mesa-zona {
+  color: var(--fonts-color-primary-weak);
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.tu-mesa-rasgos {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.tu-mesa-rasgos li {
+  padding: 5px 11px;
+  border-radius: 999px;
+  background: rgb(var(--tinte) / calc(0.07 * var(--tinte-fuerza)));
+  font-size: 12.5px;
+  font-weight: 700;
+}
+
+.tu-mesa-rasgos .tu-mesa-rasgos-nota {
+  background: transparent;
+  color: var(--fonts-color-primary-weak);
+  font-style: italic;
+  font-weight: 600;
+}
+
+.tu-mesa-fotos {
+  display: flex;
+  gap: 8px;
+  margin: 0 -14px;
+  padding: 0 14px;
+  overflow-x: auto;
+  scroll-snap-type: x mandatory;
+  scrollbar-width: none;
+}
+
+.tu-mesa-fotos::-webkit-scrollbar {
+  display: none;
+}
+
+.tu-mesa-fotos img {
+  flex: 0 0 78%;
+  aspect-ratio: 4 / 3;
+  object-fit: cover;
+  border-radius: 14px;
+  scroll-snap-align: center;
+}
+
+.tu-mesa-fotos img:only-child {
+  flex-basis: 100%;
+}
+
+.tu-mesa-plano {
+  padding: 8px;
+  border-radius: 14px;
+  background: var(--background-color-secondary, #1e2221);
+}
+
+.tu-mesa-practico {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.tu-mesa-practico li {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  font-size: 13.5px;
+  line-height: 1.45;
+}
+
+.tu-mesa-practico svg {
+  flex-shrink: 0;
+  margin-top: 2px;
+  color: var(--yellow-texto, #ffd166);
+}
+
+/* Esperando que el local dé la mesa. */
+.mesa-preparando {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  padding: 14px;
+  border: 1px dashed color-mix(in srgb, var(--yellow-color, #ffd166) 50%, transparent);
+  border-radius: 16px;
+}
+
+.mesa-preparando > div {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-width: 0;
+}
+
+.mesa-preparando-icono {
+  display: grid;
+  place-items: center;
+  width: 38px;
+  height: 38px;
+  flex-shrink: 0;
+  border-radius: 12px;
+  background: color-mix(in srgb, var(--yellow-color, #ffd166) 16%, transparent);
+  color: var(--yellow-texto, #ffd166);
+}
+
+.mesa-preparando-titulo {
+  margin: 0;
+  font-size: 14.5px;
+  font-weight: 700;
+}
+
+.mesa-preparando-texto {
+  margin: 0;
+  color: var(--fonts-color-primary-weak);
+  font-size: 13px;
+  line-height: 1.45;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .tu-mesa {
+    animation: none;
+  }
+}

@@ -33,7 +33,7 @@ export default function Lienzo({
   const arrastre = useRef(null)
   const fondo = useRef(null)
   const [vivo, setVivo] = useState(null)
-  const { ancho, alto } = dimensiones(plano)
+  const { ancho, alto } = dimensiones(plano, piso)
 
   const aPlano = (e) => {
     const svg = svgRef.current

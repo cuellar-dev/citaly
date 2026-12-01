@@ -2,7 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { Navigate, useNavigate, useParams } from 'react-router-dom'
 import { format, parse } from 'date-fns'
 import { es } from 'date-fns/locale'
-import { CalendarDays, LayoutGrid, Users } from 'lucide-react'
+import { CalendarDays, Heart, Users } from 'lucide-react'
 import IconoWhatsApp from '../components/IconoWhatsApp/IconoWhatsApp.jsx'
 import { hayApi } from '../services/api.js'
 import { mesasOcupadasApi, reservarMesaApi } from '../services/reservasApi.js'
@@ -11,38 +11,38 @@ import { PaginaEsqueleto } from '../components/Esqueletos/Esqueletos.jsx'
 import { cobroDeMesa, reservaMesaDe } from '../utils/mesas.js'
 import { useCitas } from '../hooks/useCitas.js'
 import { useReserva } from '../hooks/useReserva.js'
-import ReservaShell, {
-  BarraConfirmar,
-  BloqueReserva,
-  ResumenReserva,
-  VacioReserva,
-} from '../components/Reserva/ReservaShell.jsx'
+import ReservaShell, { BarraConfirmar, BloqueReserva, ResumenReserva } from '../components/Reserva/ReservaShell.jsx'
 import PasoFechaHora from '../components/Reserva/PasoFechaHora.jsx'
 import TalyMomento from '../components/Taly/TalyMomento.jsx'
-import VisorPlano, { LeyendaPlano } from '../plano/VisorPlano.jsx'
-import FichaMesa, { OpcionesJuntas } from '../plano/FichaMesa.jsx'
 import { planoDeLocal } from '../plano/local.js'
-import { mesasDe, zonaDe } from '../plano/modelo.js'
-import { estadosMesas, maxPersonas, mesasOcupadas, opcionesParaGrupo } from '../plano/reserva.js'
+import { RASGOS, mesasDe, zonaDe } from '../plano/modelo.js'
+import { ANTELACION_MESA_MIN, aforoDe, asignarSolo, cabeGrupo, maxPersonas } from '../plano/reserva.js'
 import { reservasMesaDemo } from '../data/reservasMesaDemo.js'
+import { CANCELADA, PENDIENTE, POR_TI } from '../utils/estadosCita.js'
 import { generarHorarios } from '../utils/reservaHorarios.js'
 import '../components/Reserva/reserva.css'
 
-/* Reservar mesa. Orden: cuántos van → día y hora → la mesa.
+/* Reservar mesa (desde el 01-12-2026). Orden: cuántos van → día y hora →
+   (si quiere) qué le gusta y si celebra algo.
 
-   La hora va ANTES que la mesa: qué mesas (o qué mesas juntas) están libres
-   depende de la hora. Así el plano enseña la disponibilidad de verdad, y en
-   la agenda las horas sin sitio para el grupo salen como "completas".
-
-   Para un grupo se ofrece, por este orden y solo el primer nivel que tenga
-   algo (ver plano/reserva.js): mesa cómoda → mesa apretada → mesas juntas.
-   El cliente no ve los rangos de cada mesa; solo ve qué puede coger. */
+   El cliente ya NO elige mesa: la da el local al aceptar (o Citaly sola, si
+   el dueño lo activó). Lo que sí hacemos es no dejar reservar lo que luego no
+   se puede sentar: una hora sale apagada si pasa del aforo del local o si no
+   queda mesa (ni mesas juntas) para el grupo, contando las reservas que aún
+   esperan mesa (plano/reserva.js, cabeGrupo). Y con menos de 2 h no se puede:
+   el local necesita ese margen para dar la mesa. */
 
 function formatearPrecio(precio) {
   return precio === 0 ? 'GRATIS' : `${precio} CUP`
 }
 
 const TOPE_BOTONES = 20
+const OCASIONES = ['Cumpleaños', 'Aniversario', 'Cita', 'Comida de trabajo', 'Celebración']
+/* Lo que el cliente puede pedir de su mesa: solo los rasgos que tiene alguna
+   mesa del local (no se ofrece «al aire libre» si no hay terraza). */
+const PREFERIBLES = ['ventana', 'exterior', 'vista', 'accesible', 'ninos', 'privado', 'enchufe']
+const NOMBRE_RASGO = new Map(RASGOS.map((r) => [r.id, r.nombre]))
+const MAX_NOTA = 140
 
 function ReservarConLugar() {
   const { id } = useParams()
@@ -68,10 +68,12 @@ function ReservarConLugar() {
   }, [id, vuelta])
 
   const plano = useMemo(() => (local ? planoDeLocal(local) : null), [local])
-  /* Reservas del local para saber qué mesas están cogidas a cada hora. Con
-     backend, las del servidor (de todos los clientes, sin datos de nadie:
-     GET /api/local/:id/mesas-ocupadas). Sin backend, las de demo más las del
-     propio usuario. */
+  const ajustes = useMemo(() => reservaMesaDe(local), [local])
+  const aforo = aforoDe(ajustes)
+
+  /* Cómo va cada turno del local. Con backend, lo que dice el servidor (sin
+     datos de nadie: GET /api/local/:id/mesas-ocupadas). Sin backend, las de
+     demo más las del propio usuario. */
   const reservasLocal = useMemo(() => {
     if (!local?.lugar) return []
     if (hayApi) return ocupadasApi
@@ -79,27 +81,33 @@ function ReservarConLugar() {
     return [...reservasMesaDemo(local), ...propias]
   }, [local, citas, id, ocupadasApi])
 
-  const [personas, setPersonas] = useState(null)
-  /* { tipo: 'mesa' | 'junta', id } */
-  const [seleccion, setSeleccion] = useState(null)
-  const [confirmada, setConfirmada] = useState(false)
-  const refPersonas = useRef(null)
-  const refMesa = useRef(null)
-  const refFecha = useRef(null)
+  const delTurno = useCallback(
+    (dia, hora) => reservasLocal.filter((r) => r.fecha === dia && r.horario === hora && r.estadoReserva !== CANCELADA),
+    [reservasLocal],
+  )
 
-  /* Horas en las que no queda nada para este grupo: la agenda las apaga. */
+  const [personas, setPersonas] = useState(null)
+  const [preferencias, setPreferencias] = useState([])
+  const [ocasion, setOcasion] = useState(null)
+  const [nota, setNota] = useState('')
+  const [hecha, setHecha] = useState(null)
+  const refPersonas = useRef(null)
+  const refFecha = useRef(null)
+  const refGusto = useRef(null)
+
+  /* Horas en las que no cabe el grupo (aforo o mesas): la agenda las apaga. */
   const completasDe = useCallback(
     (fecha) => {
       if (!personas || !plano) return []
       const dia = format(fecha, 'yyyy-MM-dd')
       const horas = generarHorarios(local.horarioApertura, local.horarioCierre, local.intervaloMinutos)
-      return horas.filter((h) => !opcionesParaGrupo(plano, personas, mesasOcupadas(reservasLocal, dia, h)).nivel)
+      return horas.filter((h) => !cabeGrupo(plano, delTurno(dia, h), personas, aforo).cabe)
     },
-    [personas, plano, reservasLocal, local],
+    [personas, plano, local, delTurno, aforo],
   )
 
   /* Todos los hooks antes de cualquier return: useReserva aguanta local nulo. */
-  const reserva = useReserva(local, citas, { completasDe })
+  const reserva = useReserva(local, citas, { completasDe, antelacionMinutos: ANTELACION_MESA_MIN })
 
   if (local && !local.lugar) {
     return <Navigate to={`/local/${id}/reservar-cita`} replace />
@@ -128,14 +136,18 @@ function ReservarConLugar() {
     )
   }
 
-  if (confirmada) {
+  if (hecha) {
     return (
       <section className="reserva reserva--centrada">
         <TalyMomento
           escena="confirmacion"
-          titulo="¡Mesa reservada!"
-          texto={`Tu sitio en ${local.localName} ya está guardado. Taly lo tendrá listo en Mis citas.`}
-          accion="Ver mis citas"
+          titulo={hecha.conMesa ? '¡Tu mesa te espera!' : '¡Reserva enviada!'}
+          texto={
+            hecha.conMesa
+              ? `${local.localName} ya te tiene mesa. Entra en Mis citas para verla: dónde está, cómo es y cómo llegar a ella.`
+              : `Ahora ${local.localName} te prepara una mesa a tu medida. Te avisamos en cuanto te la den (como muy tarde, 1 hora antes).`
+          }
+          accion={hecha.conMesa ? 'Ver mi mesa' : 'Ver mis citas'}
           onAccion={() => navigate('/citas')}
           accionSecundaria="Seguir explorando"
           onAccionSecundaria={() => navigate(`/local/${id}`)}
@@ -145,95 +157,52 @@ function ReservarConLugar() {
   }
 
   const tope = maxPersonas(plano)
-  const ajustes = reservaMesaDe(local)
   const configurado = Boolean(local.reservaMesa)
   const mesas = mesasDe(plano)
-  const porId = new Map(mesas.map((m) => [m.id, m]))
-
-  const dia = reserva.fecha ? format(reserva.fecha, 'yyyy-MM-dd') : null
-  const ocupadas = dia && reserva.horario ? mesasOcupadas(reservasLocal, dia, reserva.horario) : new Set()
+  const rasgosDelLocal = PREFERIBLES.filter((r) => mesas.some((m) => m.online && m.rasgos?.includes(r)))
   const hayHora = Boolean(reserva.horario)
-  const opciones = opcionesParaGrupo(plano, personas, ocupadas)
-  const estados = estadosMesas(plano, opciones, ocupadas, Boolean(personas && hayHora))
-
-  /* La selección solo vale si sigue entre las opciones de ahora (cambiar de
-     hora o de grupo puede dejarla fuera). Derivado, sin efectos. */
-  const juntaElegida =
-    seleccion?.tipo === 'junta' ? opciones.juntas.find((j) => j.id === seleccion.id) ?? null : null
-  const mesaElegida =
-    seleccion?.tipo === 'mesa' && opciones.nivel !== 'juntas' && opciones.mesas.includes(seleccion.id)
-      ? porId.get(seleccion.id)
-      : null
-  const elegidas = juntaElegida ? juntaElegida.mesas : mesaElegida ? [mesaElegida.id] : []
-  const mesasElegidas = elegidas.map((x) => porId.get(x)).filter(Boolean)
-  const hayMesa = elegidas.length > 0
 
   function elegirPersonas(n) {
     setPersonas(n)
-    setSeleccion(null)
   }
-
-  function tocarMesa(idMesa) {
-    if (opciones.nivel === 'juntas') {
-      /* Tocar una mesa elige unas juntas que la incluyan; si ya estaba en
-         las elegidas y hay otra opción con ella, pasa a la siguiente. */
-      const conEsta = opciones.juntas.filter((j) => j.mesas.includes(idMesa))
-      if (!conEsta.length) return
-      const actual = conEsta.findIndex((j) => j.id === juntaElegida?.id)
-      setSeleccion({ tipo: 'junta', id: conEsta[(actual + 1) % conEsta.length].id })
-      return
-    }
-    if (opciones.mesas.includes(idMesa)) setSeleccion({ tipo: 'mesa', id: idMesa })
-  }
+  const alternarPreferencia = (r) =>
+    setPreferencias((lista) => (lista.includes(r) ? lista.filter((x) => x !== r) : [...lista, r]))
 
   // ---- pasos -------------------------------------------------------------
 
-  const hechos = { personas: personas != null, fecha: hayHora, mesa: hayMesa }
+  const hechos = { personas: personas != null, fecha: hayHora }
   const pasos = [
     { id: 'personas', label: 'Personas', completo: hechos.personas },
     { id: 'fecha', label: 'Día y hora', completo: hechos.fecha },
-    { id: 'mesa', label: 'Mesa', completo: hechos.mesa },
+    { id: 'gusto', label: 'A tu gusto', completo: hechos.personas && hechos.fecha },
   ]
   const pasoActivo = pasos.findIndex((p) => !p.completo)
-  const todoListo = pasoActivo === -1
+  const todoListo = hechos.personas && hechos.fecha
 
   const mensaje = !hechos.personas
-    ? 'Dinos cuántos van y te enseñamos lo que hay'
+    ? 'Dinos cuántos van'
     : !hechos.fecha
       ? 'Escoge el día y la hora'
-      : !hechos.mesa
-        ? opciones.nivel === 'juntas'
-          ? 'Elige qué mesas te juntan'
-          : 'Toca en el plano la mesa que más te guste'
-        : 'Todo listo, ya puedes confirmar'
+      : 'Listo. Si quieres, dinos qué te gusta'
 
-  const falta = !hechos.personas
-    ? 'Falta decir cuántos van'
-    : !hechos.fecha
-      ? 'Falta elegir la hora'
-      : !hechos.mesa
-        ? 'Falta elegir la mesa'
-        : null
-
-  const nombreElegida = mesasElegidas.map((m) => m.nombre).join(' + ')
-  const zonaElegida = mesasElegidas[0] ? zonaDe(plano, mesasElegidas[0]) || mesasElegidas[0].nota : null
+  const falta = !hechos.personas ? 'Falta decir cuántos van' : !hechos.fecha ? 'Falta elegir la hora' : null
 
   const resumenGuia = []
   if (personas) resumenGuia.push(`${personas} ${personas === 1 ? 'persona' : 'personas'}`)
   if (reserva.horario && reserva.fecha) {
     resumenGuia.push(`${format(reserva.fecha, 'EEE d', { locale: es })} · ${reserva.horario}`)
   }
-  if (hayMesa) resumenGuia.push(nombreElegida)
 
-  const anclas = { personas: refPersonas, mesa: refMesa, fecha: refFecha }
+  const anclas = { personas: refPersonas, fecha: refFecha, gusto: refGusto }
   const irAPaso = (idPaso) => anclas[idPaso]?.current?.scrollIntoView({ behavior: 'smooth', block: 'start' })
 
-  /* Varias mesas juntas cuentan como UNA reserva: un solo cobro (hoy gratis). */
-  const cobro = hayMesa ? cobroDeMesa(local, mesasElegidas[0]) : { precio: 0, consumoMinimo: 0 }
-  const consumo = hayMesa && cobro.precio === 0 && cobro.consumoMinimo ? `${cobro.consumoMinimo} CUP a consumir` : null
+  const cobro = cobroDeMesa(local, mesas.find((m) => m.online))
+  const consumo = cobro.precio === 0 && cobro.consumoMinimo ? `${cobro.consumoMinimo} CUP a consumir` : null
+  const notaCliente = [ocasion, nota.trim()].filter(Boolean).join(' · ').slice(0, 300) || null
 
   async function confirmar() {
     if (!todoListo || enviando) return
+    const fecha = format(reserva.fecha, 'yyyy-MM-dd')
     if (hayApi) {
       if (!fresco) {
         setErrorEnvio('Un segundo: estamos trayendo el plano del local.')
@@ -242,54 +211,51 @@ function ReservarConLugar() {
       setEnviando(true)
       setErrorEnvio(null)
       try {
-        await reservarMesaApi({
-          localId: id,
-          fecha: format(reserva.fecha, 'yyyy-MM-dd'),
-          horario: reserva.horario,
-          personas,
-          mesaIds: elegidas,
-        })
-        setPersonas(null)
-        setSeleccion(null)
-        reserva.reiniciarFechaYHora()
-        setConfirmada(true)
+        const creada = await reservarMesaApi({ localId: id, fecha, horario: reserva.horario, personas, preferencias, notas: notaCliente })
+        setHecha({ conMesa: Array.isArray(creada?.mesas) && creada.mesas.length > 0 })
       } catch (error) {
-        /* Alguien cogió esa mesa mientras mirabas: se vuelve a pedir el plano ocupado. */
-        if (error?.status === 409) {
-          setVuelta((v) => v + 1)
-          setSeleccion(null)
-        }
+        /* Se llenó mientras mirabas: se vuelve a pedir cómo va cada turno. */
+        if (error?.status === 409) setVuelta((v) => v + 1)
         setErrorEnvio(error?.message || 'No se pudo guardar la reserva. Prueba otra vez.')
       } finally {
         setEnviando(false)
       }
       return
     }
+
+    /* Sin backend: si el local asigna solo y el caso lo permite, la mesa
+       sale ya dada (lo mismo que hace el servidor). */
+    const auto = local.aceptarSolo
+      ? asignarSolo(plano, delTurno(fecha, reserva.horario), personas, { reservaMesa: ajustes, preferencias })
+      : null
+    const porId = new Map(mesas.map((m) => [m.id, m]))
+    const dadas = auto ? auto.mesaIds.map((x) => porId.get(x)) : []
     agregarCita({
       id: crypto.randomUUID(),
       esLugar: true,
       localId: id,
       localNombre: local.localName,
-      fecha: format(reserva.fecha, 'yyyy-MM-dd'),
+      fecha,
       horario: reserva.horario,
-      mesa: {
-        id: elegidas[0],
-        /* Mesas juntas: todas las que ocupa. */
-        ids: elegidas.length > 1 ? elegidas : undefined,
-        codigo: nombreElegida,
-        capacidad: juntaElegida ? juntaElegida.cap.normal : mesaElegida.cap.normal,
-        ubicacion: zonaElegida,
-      },
+      mesa: auto
+        ? {
+            id: dadas[0].id,
+            ids: dadas.length > 1 ? dadas.map((m) => m.id) : undefined,
+            codigo: dadas.map((m) => m.nombre).join(' + '),
+            capacidad: dadas.reduce((t, m) => t + m.cap.normal, 0),
+            ubicacion: zonaDe(plano, dadas[0]) || dadas[0].nota || null,
+          }
+        : null,
+      mesaDadaEn: auto ? new Date().toISOString() : undefined,
       precioReserva: cobro.precio,
       consumoMinimo: cobro.consumoMinimo || null,
       personas,
-      estadoReserva: 0,
+      preferencias,
+      notas: notaCliente,
+      estadoReserva: auto ? POR_TI : PENDIENTE,
       creadaEn: new Date().toISOString(),
     })
-    setPersonas(null)
-    setSeleccion(null)
-    reserva.reiniciarFechaYHora()
-    setConfirmada(true)
+    setHecha({ conMesa: Boolean(auto) })
   }
 
   const fechaTexto =
@@ -304,23 +270,14 @@ function ReservarConLugar() {
         : null
 
   const botones = Math.min(tope, TOPE_BOTONES)
-  const sinNada = personas && hayHora && !opciones.nivel
   const whatsapp = local.whatsapp ? `https://wa.me/${String(local.whatsapp).replace(/\D/g, '')}` : null
-
-  const leyenda = [
-    { id: 'libre', texto: opciones.nivel === 'juntas' ? 'Libre' : 'Para ti' },
-    ...(opciones.nivel === 'juntas' ? [{ id: 'opcion', texto: 'Se juntan' }] : []),
-    { id: 'ocupada', texto: 'Ocupada' },
-    { id: 'elegida', texto: 'La tuya' },
-    ...(mesas.some((m) => !m.online) ? [{ id: 'local', texto: 'Solo en el local' }] : []),
-  ]
 
   return (
     <ReservaShell
       volverA={`/local/${id}`}
       volverTexto={local.localName}
       titulo="Reservar mesa"
-      subtitulo={`Elige cuántos van, la hora y tu mesa en ${local.localName}.`}
+      subtitulo={`Dinos cuántos van y cuándo. ${local.localName} te prepara la mesa.`}
       guia={{
         pasos,
         pasoActual: todoListo ? pasos.length : pasoActivo,
@@ -332,10 +289,10 @@ function ReservarConLugar() {
       barra={
         <BarraConfirmar
           etiqueta="Reserva"
-          valor={hayMesa ? formatearPrecio(cobro.precio) : '—'}
+          valor={formatearPrecio(cobro.precio)}
           nota={consumo}
-          texto={juntaElegida ? 'Reservar las mesas' : 'Confirmar mesa'}
-          falta={enviando ? 'Guardando tu reserva…' : falta}
+          texto="Pedir mesa"
+          falta={enviando ? 'Enviando tu reserva…' : falta}
           aviso={errorEnvio}
           onConfirmar={confirmar}
         />
@@ -346,7 +303,7 @@ function ReservarConLugar() {
         numero={1}
         icono={Users}
         titulo="¿Cuántos van?"
-        descripcion={`De 1 a ${tope} personas. Te enseñamos solo lo que os sirve.`}
+        descripcion={`De 1 a ${tope} personas.`}
         hecho={hechos.personas}
         activo={pasoActivo === 0}
       >
@@ -380,7 +337,7 @@ function ReservarConLugar() {
         titulo="Día y hora"
         descripcion={
           personas
-            ? 'Las horas apagadas no tienen sitio para tu grupo.'
+            ? 'Las horas apagadas ya están llenas para tu grupo o son muy pronto: el local necesita 2 horas para prepararte la mesa.'
             : 'Solo te mostramos los días en que abren y con hueco libre.'
         }
         hecho={hechos.fecha}
@@ -396,59 +353,59 @@ function ReservarConLugar() {
       </BloqueReserva>
 
       <BloqueReserva
-        anclaRef={refMesa}
+        anclaRef={refGusto}
         numero={3}
-        icono={LayoutGrid}
-        titulo={opciones.nivel === 'juntas' ? 'Tus mesas' : 'La mesa'}
-        descripcion={
-          !personas || !hayHora
-            ? 'Con el grupo y la hora, se encienden las mesas que os sirven.'
-            : opciones.nivel === 'juntas'
-              ? `No hay una mesa sola para ${personas}, pero el local junta estas. Elige las que prefieras.`
-              : `Mesas libres a las ${reserva.horario} para ${personas} ${personas === 1 ? 'persona' : 'personas'}.`
-        }
-        hecho={hechos.mesa}
-        activo={pasoActivo === 2}
-        vacio={
-          sinNada ? (
-            <VacioReserva
-              icono={LayoutGrid}
-              titulo="A esa hora no queda sitio"
-              texto={`No hay mesa libre para ${personas} a las ${reserva.horario}. Prueba otra hora o escríbeles.`}
-            >
-              {whatsapp && (
-                <a className="reserva-vacio-accion" href={whatsapp} target="_blank" rel="noopener noreferrer">
-                  <IconoWhatsApp size={16} />
-                  Escribirles por WhatsApp
-                </a>
-              )}
-            </VacioReserva>
-          ) : null
-        }
+        icono={Heart}
+        titulo="A tu gusto"
+        descripcion="Opcional. El local lo tiene en cuenta al elegir tu mesa."
+        hecho={todoListo && (preferencias.length > 0 || Boolean(ocasion) || Boolean(nota.trim()))}
+        activo={todoListo}
       >
-        <VisorPlano
-          plano={plano}
-          estados={estados}
-          elegidas={elegidas}
-          unir={Boolean(juntaElegida)}
-          onMesa={tocarMesa}
-          apagado={!personas || !hayHora}
-          titulo={`Plano de ${local.localName}`}
-        >
-          <LeyendaPlano items={leyenda} />
-        </VisorPlano>
-
-        {opciones.nivel === 'juntas' && hayHora && (
-          <OpcionesJuntas
-            juntas={opciones.juntas}
-            porId={porId}
-            elegida={juntaElegida?.id}
-            onElegir={(idJunta) => setSeleccion({ tipo: 'junta', id: idJunta })}
-            zonaDe={(m) => (m ? zonaDe(plano, m) || m.nota : null)}
-          />
-        )}
-
-        <FichaMesa mesas={mesasElegidas} zona={zonaElegida} personas={personas} />
+        <div className="reserva-gusto">
+          {rasgosDelLocal.length > 0 && (
+            <div className="reserva-gusto-grupo">
+              <p className="reserva-gusto-titulo">¿Qué te gustaría?</p>
+              <div className="reserva-chips" role="group" aria-label="Cómo te gustaría la mesa">
+                {rasgosDelLocal.map((r) => (
+                  <button
+                    key={r}
+                    type="button"
+                    className="reserva-chip"
+                    aria-pressed={preferencias.includes(r)}
+                    onClick={() => alternarPreferencia(r)}
+                  >
+                    {NOMBRE_RASGO.get(r)}
+                  </button>
+                ))}
+              </div>
+            </div>
+          )}
+          <div className="reserva-gusto-grupo">
+            <p className="reserva-gusto-titulo">¿Celebráis algo?</p>
+            <div className="reserva-chips" role="group" aria-label="Qué celebráis">
+              {OCASIONES.map((o) => (
+                <button
+                  key={o}
+                  type="button"
+                  className="reserva-chip"
+                  aria-pressed={ocasion === o}
+                  onClick={() => setOcasion((x) => (x === o ? null : o))}
+                >
+                  {o}
+                </button>
+              ))}
+            </div>
+          </div>
+          <label className="reserva-gusto-nota">
+            <span>Algo más para el local</span>
+            <input
+              value={nota}
+              maxLength={MAX_NOTA}
+              placeholder="Vamos con un carrito de bebé…"
+              onChange={(e) => setNota(e.target.value)}
+            />
+          </label>
+        </div>
       </BloqueReserva>
 
       <BloqueReserva numero={4} titulo="Resumen" hecho={todoListo} activo={todoListo}>
@@ -460,13 +417,13 @@ function ReservarConLugar() {
             },
             { etiqueta: 'Cuándo', valor: fechaTexto },
             {
-              etiqueta: juntaElegida ? 'Mesas' : 'Mesa',
-              valor: hayMesa ? nombreElegida : null,
-              nota: juntaElegida ? `Juntas${zonaElegida ? ` · ${zonaElegida}` : ''}` : zonaElegida,
+              etiqueta: 'Mesa',
+              valor: 'Te la da el local',
+              nota: local.aceptarSolo ? 'Normalmente al momento' : 'Te avisamos en cuanto la tengas',
             },
             {
               etiqueta: 'Reserva',
-              valor: hayMesa ? formatearPrecio(cobro.precio) : '—',
+              valor: formatearPrecio(cobro.precio),
               nota: consumo,
               fuerte: true,
             },

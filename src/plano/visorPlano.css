@@ -119,6 +119,117 @@
   font-weight: 600;
 }
 
+/* Las partes aparte (zona de atrás, patio…): borde discontinuo, como una
+   hoja suelta del plano. */
+.visor-piso--parte {
+  border-style: dashed;
+}
+
+/* ---------- galería de pisos y partes ---------- */
+
+.visor-galeria {
+  position: relative;
+}
+
+.visor-galeria-pista {
+  display: flex;
+  overflow-x: auto;
+  scroll-snap-type: x mandatory;
+  scrollbar-width: none;
+  overscroll-behavior-x: contain;
+}
+
+.visor-galeria-pista::-webkit-scrollbar {
+  display: none;
+}
+
+.visor-galeria-hoja {
+  flex: 0 0 100%;
+  min-width: 0;
+  scroll-snap-align: center;
+  scroll-snap-stop: always;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 0 34px;
+}
+
+.visor-galeria-cabeza {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: center;
+  gap: 2px 8px;
+  padding-right: 30px;
+  text-align: center;
+}
+
+.visor-galeria-cabeza strong {
+  color: var(--fonts-color-primary);
+  font-family: var(--font-familyPrincipal);
+  font-size: 14px;
+}
+
+.visor-galeria-cabeza span {
+  color: var(--fonts-color-primary-weak);
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.visor-galeria-flecha {
+  position: absolute;
+  top: 50%;
+  display: grid;
+  place-items: center;
+  width: 30px;
+  height: 44px;
+  margin-top: -22px;
+  border: 1px solid rgb(var(--tinte) / calc(0.12 * var(--tinte-fuerza)));
+  border-radius: 12px;
+  background: var(--background-color-another, #252926);
+  color: var(--fonts-color-primary);
+  cursor: pointer;
+  transition: opacity 0.2s ease;
+}
+
+.visor-galeria-flecha:disabled {
+  opacity: 0.25;
+  cursor: default;
+}
+
+.visor-galeria-flecha:focus-visible {
+  outline: 2px solid var(--primary-color);
+  outline-offset: 2px;
+}
+
+.visor-galeria-flecha--antes {
+  left: 0;
+}
+
+.visor-galeria-flecha--despues {
+  right: 0;
+}
+
+.visor-galeria-puntos {
+  display: flex;
+  justify-content: center;
+  gap: 6px;
+  padding-top: 8px;
+}
+
+.visor-galeria-punto {
+  width: 6px;
+  height: 6px;
+  border-radius: 999px;
+  background: rgb(var(--tinte) / calc(0.22 * var(--tinte-fuerza)));
+  transition: width 0.25s var(--ease-out, ease-out), background 0.25s ease;
+}
+
+.visor-galeria-punto--activo {
+  width: 18px;
+  background: var(--primary-color);
+}
+
 .visor-piso:focus-visible {
   outline: 2px solid var(--primary-color);
   outline-offset: 2px;
@@ -163,6 +274,11 @@
 .visor-leyenda-muestra--ocupada {
   border-color: rgb(var(--tinte) / 0.3);
   background: rgb(var(--tinte) / 0.12);
+}
+
+.visor-leyenda-muestra--reservada {
+  border-color: transparent;
+  background: var(--primary-color);
 }
 
 .visor-leyenda-muestra--elegida {

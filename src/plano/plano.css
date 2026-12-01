@@ -244,6 +244,20 @@
   stroke-dasharray: 4 3;
 }
 
+/* Sala del dueño: la mesa ya dada a alguien. Lo que importa al dueño es lo
+   dado, así que brilla (no se apaga como «ocupada» para el cliente). */
+.plano-mesa--reservada .pz-fondo {
+  fill: var(--primary-color);
+}
+
+.plano-mesa--reservada .pz-tinta {
+  stroke: color-mix(in srgb, var(--primary-color) 50%, var(--fonts-color-secondary, #121413));
+}
+
+.plano-mesa--reservada .pz-rotulo {
+  fill: var(--fonts-color-secondary, #121413);
+}
+
 /* Mesas que se pueden juntar para el grupo. */
 .plano-mesa--opcion .pz-fondo {
   fill: color-mix(in srgb, var(--plano-elegida) 20%, transparent);
@@ -273,6 +287,21 @@
 .plano-mesa--elegida .pz-silla {
   fill: color-mix(in srgb, var(--plano-elegida) 55%, transparent);
   opacity: 1;
+}
+
+/* De la entrada a tu mesa. Va por debajo de las mesas. */
+.plano-camino path {
+  fill: none;
+  stroke: var(--plano-elegida);
+  stroke-width: 2.6px;
+  stroke-dasharray: 0.5 6;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  opacity: 0.9;
+}
+
+.plano-camino circle {
+  fill: var(--plano-elegida);
 }
 
 .plano-union {

@@ -9,7 +9,7 @@ import { PestanasPisos } from './VisorPlano.jsx'
    para locales grandes en el móvil, donde las mesas se ven pequeñas. Tocar
    una mesa la elige y cierra la vista. Esc también cierra. */
 
-function VistaGrande({ plano, pisoInicial, estados, elegidas, unir, onMesa, titulo, onCerrar }) {
+function VistaGrande({ plano, pisoInicial, estados, elegidas, unir, onMesa, tocarTodas = false, titulo, onCerrar }) {
   const [piso, setPiso] = useState(pisoInicial)
   const cerrarRef = useRef(null)
 
@@ -42,7 +42,7 @@ function VistaGrande({ plano, pisoInicial, estados, elegidas, unir, onMesa, titu
         {({ zoomIn, zoomOut }) => (
           <>
             <TransformComponent wrapperClass="vista-grande-zona" contentClass="vista-grande-contenido">
-              <Plano plano={plano} piso={piso} estados={estados} elegidas={elegidas} unir={unir} onMesa={onMesa} titulo={titulo} />
+              <Plano plano={plano} piso={piso} estados={estados} elegidas={elegidas} unir={unir} onMesa={onMesa} tocarTodas={tocarTodas} titulo={titulo} />
             </TransformComponent>
             <div className="vista-grande-zoom">
               <button type="button" onClick={() => zoomOut()} aria-label="Alejar">

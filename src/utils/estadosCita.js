@@ -59,10 +59,27 @@ export function venceLaPropuesta(cita) {
   return new Date(limite)
 }
 
+/* Mesas: el local tiene hasta 1 h antes de la reserva para dar la mesa (el
+   cliente no puede reservar con menos de 2 h, así que siempre hay al menos
+   1 h). Pasado eso, la reserva se cae sola. */
+export const MINUTOS_PLAZO_MESA = 60
+
+/** Hasta cuándo tiene el local para dar la mesa (Date). */
+export function venceElPlazoDeMesa(cita) {
+  if (!cita?.fecha || !cita?.horario) return null
+  return new Date(aFecha(cita.fecha, cita.horario).getTime() - MINUTOS_PLAZO_MESA * 60000)
+}
+
+/** Reserva de mesa que aún espera que el local le dé mesa. */
+export function esperaMesa(cita) {
+  return cita?.esLugar === true && cita.estadoReserva === PENDIENTE
+}
+
 /* Pendientes que el dueño no aceptó en 15 min y propuestas que el cliente no
    contestó a tiempo pasan a canceladas. Devuelve el mismo array si no hubo
    cambios. El reloj del dueño cuenta desde `pendienteDesde` (si retiró una
-   propuesta, vuelve a tener sus 15 min) o desde que se creó la cita. */
+   propuesta, vuelve a tener sus 15 min) o desde que se creó la cita.
+   Las de mesa no usan los 15 min: vencen 1 h antes de la reserva. */
 export function caducarPendientes(citas, ahora = new Date()) {
   const limite = MINUTOS_PARA_CONFIRMAR * 60 * 1000
   let hubo = false
@@ -72,6 +89,12 @@ export function caducarPendientes(citas, ahora = new Date()) {
       if (!vence || ahora < vence) return cita
       hubo = true
       return { ...cita, estadoReserva: CANCELADA, canceladaEn: ahora.toISOString(), canceladaPor: 'sinRespuesta' }
+    }
+    if (esperaMesa(cita)) {
+      const vence = venceElPlazoDeMesa(cita)
+      if (!vence || ahora < vence) return cita
+      hubo = true
+      return { ...cita, estadoReserva: CANCELADA, canceladaEn: ahora.toISOString(), canceladaPor: 'sinMesa' }
     }
     const desde = cita.pendienteDesde ?? cita.creadaEn
     if (cita.estadoReserva !== PENDIENTE || !desde) return cita
@@ -105,9 +128,24 @@ export function cambiosRetirarPropuesta(ahora = new Date()) {
   return { estadoReserva: PENDIENTE, propuesta: null, pendienteDesde: ahora.toISOString() }
 }
 
-/** «Me vale»: confirmada a la hora nueva. Se guarda la vieja por si hay que explicarlo. */
+/** «Me vale»: confirmada a la hora nueva. Se guarda la vieja por si hay que explicarlo.
+    En una reserva de mesa vuelve a «espera mesa» a la hora nueva: el local
+    aún tiene que darle la mesa (y el cliente ya dijo que va). */
 export function cambiosAceptarPropuesta(cita, ahora = new Date()) {
   const p = cita.propuesta
+  if (cita.esLugar) {
+    return {
+      estadoReserva: PENDIENTE,
+      fecha: p.fecha,
+      horario: p.horario,
+      horaAnterior: { fecha: cita.fecha, horario: cita.horario },
+      propuesta: null,
+      pendienteDesde: ahora.toISOString(),
+      mesa: null,
+      voyPaAlla: true,
+      voyPaAllaEn: ahora.toISOString(),
+    }
+  }
   return {
     estadoReserva: CONFIRMADA,
     fecha: p.fecha,

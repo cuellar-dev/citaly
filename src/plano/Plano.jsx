@@ -1,6 +1,6 @@
 import { forwardRef, useId } from 'react'
 import { DibujoPieza } from './Piezas.jsx'
-import { CATALOGO, caja, contorno, dimensiones, recortes, zonaDe } from './modelo.js'
+import { CATALOGO, caja, contorno, dimensiones, espacioDe, recortes, zonaDe } from './modelo.js'
 import { lineaTinta, poligonoTinta } from './trazo.js'
 import './plano.css'
 
@@ -28,7 +28,8 @@ const TEXTO_ESTADO = {
   ocupada: 'ocupada a esa hora',
   nocabe: 'no es para tu grupo',
   local: 'se guarda para quien llega sin reserva',
-  opcion: 'se puede juntar para tu grupo',
+  opcion: 'sugerida',
+  reservada: 'dada a una reserva',
   apagada: '',
 }
 
@@ -48,13 +49,15 @@ const Plano = forwardRef(function Plano(
     onPiezaDown,
     onFondoDown,
     titulo,
+    camino,
     className = '',
   },
   ref,
 ) {
   const uid = useId().replace(/:/g, '')
-  const { ancho, alto } = dimensiones(plano)
   const pisoActual = piso ?? plano.pisos[0]?.id
+  const { ancho, alto } = dimensiones(plano, pisoActual)
+  const tamanoActual = espacioDe(plano, pisoActual).tamano
   const editar = modo === 'editar'
   const margen = 2.4
   const fs = Math.max(1.15, ancho / 26)
@@ -94,7 +97,7 @@ const Plano = forwardRef(function Plano(
       </defs>
 
       {/* Lo que no es local (formas en L, U o T): rayado. */}
-      {recortes(plano).map((r, i) => (
+      {recortes(plano, pisoActual).map((r, i) => (
         <g key={i} className="plano-recorte">
           <rect x={r.x} y={r.y} width={r.w} height={r.h} fill={`url(#rayas-${uid})`} />
           {editar && r.w > 8 && r.h > 4 && (
@@ -106,9 +109,9 @@ const Plano = forwardRef(function Plano(
       ))}
 
       {/* El suelo del local y su contorno a pluma. */}
-      <path className="plano-suelo" d={poligonoTinta(contorno(plano), 'suelo', 0)} />
-      {editar && <path d={poligonoTinta(contorno(plano), 'suelo', 0)} fill={`url(#rejilla-${uid})`} pointerEvents="none" />}
-      <path className="plano-contorno" d={poligonoTinta(contorno(plano), `contorno-${plano.tamano}`)} />
+      <path className="plano-suelo" d={poligonoTinta(contorno(plano, pisoActual), 'suelo', 0)} />
+      {editar && <path d={poligonoTinta(contorno(plano, pisoActual), 'suelo', 0)} fill={`url(#rejilla-${uid})`} pointerEvents="none" />}
+      <path className="plano-contorno" d={poligonoTinta(contorno(plano, pisoActual), `contorno-${tamanoActual}`)} />
 
       {/* Las mesas que se juntan, unidas con un trazo discontinuo. */}
       {unir && centros.length > 1 && (
@@ -119,6 +122,14 @@ const Plano = forwardRef(function Plano(
             .map((c, i) => lineaTinta(centros[i][0], centros[i][1], c[0], c[1], `u${i}`))
             .join(' ')}
         />
+      )}
+
+      {/* «Cómo llegar a tu mesa»: de la entrada a la mesa, a puntos. */}
+      {camino?.length > 1 && (
+        <g className="plano-camino" aria-hidden="true">
+          <path d={`M ${camino.map((p) => `${p.x} ${p.y}`).join(' L ')}`} />
+          <circle cx={camino[0].x} cy={camino[0].y} r={0.7} />
+        </g>
       )}
 
       {piezas.map((p) => {

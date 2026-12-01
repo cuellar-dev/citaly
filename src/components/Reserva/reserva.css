@@ -303,6 +303,86 @@
   box-shadow: 0 8px 18px -10px color-mix(in srgb, var(--yellow-color, #ffd166) 90%, transparent);
 }
 
+/* ---------- «A tu gusto» (mesas): lo que le gusta y si celebra algo ---------- */
+
+.reserva-gusto {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.reserva-gusto-grupo {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.reserva-gusto-titulo {
+  margin: 0;
+  color: var(--fonts-color-primary, #f0f0f0);
+  font-size: 14px;
+  font-weight: 700;
+}
+
+.reserva-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.reserva-chip {
+  min-height: 40px;
+  padding: 0 14px;
+  border: 1px solid rgb(var(--tinte) / calc(0.12 * var(--tinte-fuerza)));
+  border-radius: 999px;
+  background: var(--background-color, #121413);
+  color: var(--fonts-color-primary, #f0f0f0);
+  font-family: inherit;
+  font-size: 13.5px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: transform 0.15s ease, background-color 0.2s ease, border-color 0.2s ease;
+}
+
+.reserva-chip:active {
+  transform: scale(0.96);
+}
+
+.reserva-chip[aria-pressed='true'] {
+  border-color: color-mix(in srgb, var(--primary-color, #00c2ad) 70%, transparent);
+  background: color-mix(in srgb, var(--primary-color, #00c2ad) 16%, transparent);
+}
+
+.reserva-chip:focus-visible {
+  outline: 2px solid var(--primary-color, #00c2ad);
+  outline-offset: 2px;
+}
+
+.reserva-gusto-nota {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  color: var(--fonts-color-primary-weak);
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.reserva-gusto-nota input {
+  min-height: 44px;
+  padding: 0 14px;
+  border: 1px solid rgb(var(--tinte) / calc(0.12 * var(--tinte-fuerza)));
+  border-radius: 14px;
+  background: var(--background-color, #121413);
+  color: var(--fonts-color-primary, #f0f0f0);
+  font-family: inherit;
+  font-size: 16px;
+}
+
+.reserva-gusto-nota input:focus-visible {
+  outline: 2px solid var(--primary-color, #00c2ad);
+  outline-offset: 1px;
+}
+
 /* Sin saber cuántos van, el plano se ve pero no invita a tocarlo. */
 .mapa-mesas-container--apagado {
   opacity: 0.45;

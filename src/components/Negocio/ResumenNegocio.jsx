@@ -19,6 +19,9 @@ function ResumenNegocio({
   onDiasLibres,
   aceptarSolo = false,
   onAceptarSolo,
+  /* En locales de mesas el interruptor es «Dar mesas solo» y abre sus opciones. */
+  etiquetaSolo = 'Aceptar solo',
+  ayudaSolo = 'Las reservas entran ya aceptadas, sin que tengas que revisarlas',
   vistas = null,
 }) {
   return (
@@ -71,11 +74,11 @@ function ResumenNegocio({
             aria-checked={aceptarSolo}
             className={`resumen-negocio-accion resumen-negocio-accion--solo${aceptarSolo ? ' resumen-negocio-accion--solo-activo' : ''}`}
             onClick={() => onAceptarSolo(!aceptarSolo)}
-            title="Las reservas entran ya aceptadas, sin que tengas que revisarlas"
+            title={ayudaSolo}
           >
             <CheckCheck size={17} strokeWidth={2} aria-hidden="true" />
             <span className="resumen-negocio-solo-texto">
-              Aceptar solo
+              {etiquetaSolo}
               <small>{aceptarSolo ? 'Encendido' : 'Apagado'}</small>
             </span>
             <span className="resumen-negocio-interruptor" aria-hidden="true" />

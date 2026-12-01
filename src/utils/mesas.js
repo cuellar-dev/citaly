@@ -15,7 +15,14 @@ import { mesasDelPlano, planoDeLocal } from '../plano/local.js'
      precio:         lo que cuesta reservar (si cobro = 'precio')
      consumoMinimo:  lo que hay que gastar como mínimo (si es gratis; 0 = nada)
      tolerancia:     minutos que se guarda la mesa si llegan tarde
-     gruposGrandes:  si se aceptan grupos más grandes que la mesa mayor */
+     gruposGrandes:  si se aceptan grupos más grandes que la mesa mayor
+     aforo:          { max, seguro } personas a la vez (seguro = null si es un
+                     número fijo; si es un rango, de «seguro» a «max» se avisa)
+     casos:          con «Dar mesas solo» (local.aceptarSolo): qué hace
+                     Citaly en cada caso, 'auto' | 'dueno' (plano/reserva.js)
+
+   Y las fotos de cada zona del plano van en `local.fotosZonas`:
+     { [idZona]: [url, …] } */
 
 export const RESERVA_MESA_BASE = {
   cobro: 'gratis',
@@ -23,7 +30,10 @@ export const RESERVA_MESA_BASE = {
   consumoMinimo: 0,
   tolerancia: 15,
   gruposGrandes: true,
+  aforo: null,
 }
+
+export const MAX_FOTOS_ZONA = 4
 
 export const TOLERANCIAS = [10, 15, 20, 30]
 

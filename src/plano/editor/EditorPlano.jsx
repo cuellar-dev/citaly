@@ -28,6 +28,7 @@ import {
   CATALOGO,
   FORMAS,
   LIMITES,
+  NOMBRES_PARTE,
   NOMBRES_PISO,
   NOMBRES_ZONA,
   NOMBRE_LADO,
@@ -40,6 +41,8 @@ import {
   mesasDe,
   nuevoId,
   parejasCercanas,
+  partesAparte,
+  pisosReales,
   reubicar,
   textoLimpio,
   validarPlano,
@@ -136,7 +139,7 @@ function Paso({ etiqueta, valor, min, max, onCambiar, texto }) {
 }
 
 function Paleta({ tipos, onAnadir, plano }) {
-  const visibles = tipos.filter((t) => t !== 'escalera' || plano.pisos.length > 1)
+  const visibles = tipos.filter((t) => t !== 'escalera' || pisosReales(plano).length > 1)
   return (
     <div className="ed-paleta" role="group" aria-label="Piezas para añadir">
       {visibles.map((t) => (
@@ -414,7 +417,8 @@ export default function EditorPlano() {
   const hayProtegidas = mesasDe(plano).some((m) => protegidas.get(m.id))
 
   const cambiarPisos = (n) => {
-    const actuales = plano.pisos
+    const actuales = pisosReales(plano)
+    const partes = partesAparte(plano)
     if (n < actuales.length) {
       const fuera = actuales.slice(n).map((p) => p.id)
       const conMesas = plano.piezas.some((p) => fuera.includes(p.piso) && protegidas.get(p.id))
@@ -422,14 +426,45 @@ export default function EditorPlano() {
         setAviso('Ese piso tiene mesas con reservas próximas: no se puede quitar todavía.')
         return
       }
-      aplicar({ ...plano, pisos: actuales.slice(0, n), piezas: plano.piezas.filter((p) => !fuera.includes(p.piso)) })
+      aplicar({ ...plano, pisos: [...actuales.slice(0, n), ...partes], piezas: plano.piezas.filter((p) => !fuera.includes(p.piso)) })
     } else {
       const nuevos = Array.from({ length: n - actuales.length }, (_, i) => {
         const k = actuales.length + i
         return { id: `p${k}-${nuevoId('').slice(2)}`, nombre: NOMBRES_PISO[k] ?? `Piso ${k + 1}` }
       })
-      aplicar({ ...plano, pisos: [...actuales, ...nuevos] })
+      aplicar({ ...plano, pisos: [...actuales, ...nuevos, ...partes] })
     }
+    setAviso(null)
+  }
+
+  /* Partes aparte: una zona trasera, un patio o un pasillo que cuesta dibujar
+     dentro de la sala. Cada una es un plano pequeño con su nombre. */
+  const anadirParte = () => {
+    const partes = partesAparte(plano)
+    if (partes.length >= LIMITES.partes) return
+    const nombre = NOMBRES_PARTE.find((n) => !plano.pisos.some((p) => p.nombre === n)) ?? `Parte ${partes.length + 1}`
+    const nueva = { id: `parte-${nuevoId('').slice(2)}`, nombre, parte: true, tamano: 'pequeno', forma: { tipo: 'rect', lado: null } }
+    aplicar({ ...plano, pisos: [...plano.pisos, nueva] }, `Parte añadida: ${nombre}`)
+    setPiso(nueva.id)
+    setAviso(null)
+  }
+  const cambiarParte = (pid, cambios) =>
+    aplicar(reubicar({ ...plano, pisos: plano.pisos.map((p) => (p.id === pid ? { ...p, ...cambios } : p)) }))
+  const quitarParte = (pid) => {
+    if (plano.piezas.some((p) => p.piso === pid && protegidas.get(p.id))) {
+      setAviso('Esa parte tiene mesas con reservas próximas: no se puede quitar todavía.')
+      return
+    }
+    const fuera = new Set(plano.piezas.filter((p) => p.piso === pid).map((p) => p.id))
+    aplicar(
+      {
+        ...plano,
+        pisos: plano.pisos.filter((p) => p.id !== pid),
+        piezas: plano.piezas.filter((p) => p.piso !== pid),
+        juntas: plano.juntas.filter((j) => !j.mesas.some((m) => fuera.has(m))),
+      },
+      'Parte quitada',
+    )
     setAviso(null)
   }
 
@@ -651,14 +686,14 @@ export default function EditorPlano() {
               <legend>Pisos</legend>
               <div className="ed-segmentado" role="group" aria-label="Cuántos pisos">
                 {[1, 2, 3].map((n) => (
-                  <button key={n} type="button" aria-pressed={plano.pisos.length === n} onClick={() => cambiarPisos(n)}>
+                  <button key={n} type="button" aria-pressed={pisosReales(plano).length === n} onClick={() => cambiarPisos(n)}>
                     {n === 1 ? 'Un piso' : `${n} pisos`}
                   </button>
                 ))}
               </div>
-              {plano.pisos.length > 1 && (
+              {pisosReales(plano).length > 1 && (
                 <div className="ed-pisos-nombres">
-                  {plano.pisos.map((p, i) => (
+                  {pisosReales(plano).map((p, i) => (
                     <CampoTexto
                       key={p.id}
                       etiqueta={`Piso ${i + 1}`}
@@ -669,6 +704,55 @@ export default function EditorPlano() {
                   ))}
                   <p className="ed-nota">Todos los pisos tienen la misma forma. Lo que no exista en un piso, déjalo vacío o tápalo con paredes.</p>
                 </div>
+              )}
+            </fieldset>
+
+            <fieldset className="ed-grupo">
+              <legend>Partes aparte</legend>
+              <p className="ed-nota">
+                ¿Tienes una zona de atrás, un patio o un pasillo con mesas que cuesta meter en el dibujo? Hazle su propio plano.
+                El cliente y tú los pasáis como fotos, cada uno con su nombre. Hasta {LIMITES.partes}.
+              </p>
+              {partesAparte(plano).map((p) => (
+                <div key={p.id} className="ed-parte">
+                  <div className="ed-parte-cabeza">
+                    <CampoTexto
+                      etiqueta="Nombre"
+                      valor={p.nombre}
+                      max={LIMITES.nombrePiso}
+                      onCambiar={(nombre) => aplicar({ ...plano, pisos: plano.pisos.map((x) => (x.id === p.id ? { ...x, nombre } : x)) })}
+                    />
+                    <button type="button" className="ed-boton ed-boton--peligro" onClick={() => quitarParte(p.id)}>
+                      <Trash2 size={15} strokeWidth={2.3} aria-hidden="true" />
+                      Quitar
+                    </button>
+                  </div>
+                  <div className="ed-segmentado" role="group" aria-label={`Tamaño de ${p.nombre}`}>
+                    {Object.values(TAMANOS).map((t) => (
+                      <button key={t.id} type="button" aria-pressed={p.tamano === t.id} onClick={() => cambiarParte(p.id, { tamano: t.id })}>
+                        {t.nombre}
+                      </button>
+                    ))}
+                  </div>
+                  <div className="ed-segmentado" role="group" aria-label={`Forma de ${p.nombre}`}>
+                    {Object.values(FORMAS).map((f) => (
+                      <button
+                        key={f.id}
+                        type="button"
+                        aria-pressed={p.forma.tipo === f.id}
+                        onClick={() => cambiarParte(p.id, { forma: { tipo: f.id, lado: f.lados[0] ?? null } })}
+                      >
+                        {f.nombre}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+              ))}
+              {partesAparte(plano).length < LIMITES.partes && (
+                <button type="button" className="ed-boton" onClick={anadirParte}>
+                  <Plus size={15} strokeWidth={2.3} aria-hidden="true" />
+                  Añadir una parte aparte
+                </button>
               )}
               {aviso && (
                 <p className="ed-aviso" role="alert">

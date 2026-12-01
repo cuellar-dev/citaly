@@ -1,10 +1,12 @@
 import { useState } from 'react'
 import { useNavigate } from 'react-router-dom'
-import { ChevronRight, Footprints, Minus, PencilRuler, Plus } from 'lucide-react'
+import { CheckCheck, ChevronRight, Footprints, ImagePlus, Images, Minus, PencilRuler, Plus, Trash2 } from 'lucide-react'
+import { comprimirFoto, errorDeFoto } from '../../../utils/imagenes.js'
 import MapaMesas from '../../MapaMesas/MapaMesas.jsx'
 import ServiciosLocal from '../../DetalleLocal/ServiciosLocal.jsx'
 import { duracionTexto } from '../../../utils/fichaLocal.js'
 import {
+  MAX_FOTOS_ZONA,
   TOLERANCIAS,
   mesasDeLocal,
   ofertaMesas,
@@ -13,8 +15,8 @@ import {
 } from '../../../utils/mesas.js'
 import { Dato, Seccion } from './piezas.jsx'
 import { planoDeLocal, tienePlanoPropio } from '../../../plano/local.js'
-import { LIMITES, RASGOS, validarPlano, zonaDe } from '../../../plano/modelo.js'
-import { maxPersonas } from '../../../plano/reserva.js'
+import { LIMITES, RASGOS, validarPlano, zonaDe, zonasConFoto } from '../../../plano/modelo.js'
+import { CASOS_POR_DEFECTO, aforoDe, casosDe, maxPersonas } from '../../../plano/reserva.js'
 import '../modalCatalogo.css'
 import '../negocioMesas.css'
 
@@ -48,6 +50,9 @@ function ListaMesas({ local, onNavegar }) {
   const asientos = mesas.reduce((t, m) => t + m.capacidad, 0)
   const abrir = (mesa) => onNavegar({ tipo: 'mesa', id: mesa.id, titulo: mesa.codigo })
   const propio = tienePlanoPropio(local)
+  const zonas = zonasConFoto(plano)
+  const conFotos = zonas.filter((z) => local.fotosZonas?.[z.id]?.length).length
+  const sinFotos = conFotos === 0
 
   return (
     <div className="modal-negocio-stack">
@@ -87,9 +92,30 @@ function ListaMesas({ local, onNavegar }) {
       </button>
       {!propio && (
         <p className="modal-negocio-nota" data-entra>
-          Ahora tienes el plano de ejemplo. Dibuja el tuyo: mesas, barra, baños, terraza y hasta tres pisos.
+          Ahora tienes el plano de ejemplo. Dibuja el tuyo: mesas, barra, baños, terraza, hasta tres pisos y partes aparte.
         </p>
       )}
+
+      <button type="button" className={`mesas-atajo${sinFotos ? ' mesas-atajo--aviso' : ''}`} data-entra onClick={() => onNavegar({ tipo: 'fotosZonas' })}>
+        <Images size={18} strokeWidth={2.2} aria-hidden="true" />
+        <span>
+          <strong>Fotos de tus zonas</strong>
+          <small>
+            {sinFotos
+              ? 'Te lo recomendamos: el cliente ve su zona cuando le das mesa.'
+              : `${conFotos} de ${zonas.length} ${zonas.length === 1 ? 'zona' : 'zonas'} con fotos`}
+          </small>
+        </span>
+        <ChevronRight size={16} strokeWidth={2} aria-hidden="true" />
+      </button>
+      <button type="button" className="mesas-atajo" data-entra onClick={() => onNavegar({ tipo: 'asignar' })}>
+        <CheckCheck size={18} strokeWidth={2.2} aria-hidden="true" />
+        <span>
+          <strong>Dar mesas solo</strong>
+          <small>{local.aceptarSolo ? 'Encendido en algunos casos' : 'Apagado: las das tú (recomendado)'}</small>
+        </span>
+        <ChevronRight size={16} strokeWidth={2} aria-hidden="true" />
+      </button>
 
       <ul className="catalogo-lista" data-entra>
         {mesas.map((m) => (
@@ -289,7 +315,15 @@ function FormMesa({ local, id, onGuardar, onNavegar }) {
 function FormReservaMesa({ local, onGuardar }) {
   const [form, setForm] = useState(() => {
     const r = reservaMesaDe(local)
-    return { ...r, precio: String(r.precio || ''), consumoMinimo: String(r.consumoMinimo || 0) }
+    const a = aforoDe(r)
+    return {
+      ...r,
+      precio: String(r.precio || ''),
+      consumoMinimo: String(r.consumoMinimo || 0),
+      aforoModo: !a ? 'no' : a.seguro != null ? 'rango' : 'fijo',
+      aforoMax: a ? String(a.max) : '',
+      aforoSeguro: a?.seguro != null ? String(a.seguro) : '',
+    }
   })
   const cambiar = (campo, valor) => setForm((f) => ({ ...f, [campo]: valor }))
 
@@ -299,12 +333,23 @@ function FormReservaMesa({ local, onGuardar }) {
   if (form.cobro === 'precio' && (!Number.isFinite(precio) || precio <= 0)) error = 'Escribe cuánto cuesta reservar una mesa.'
   else if (form.cobro === 'gratis' && (!Number.isFinite(consumo) || consumo < 0)) error = 'El consumo mínimo no puede ser negativo.'
 
+  /* Aforo: sin tope, un número fijo, o un rango (de lo cómodo a lo máximo). */
+  const maxAforo = Number(form.aforoMax)
+  const seguroAforo = Number(form.aforoSeguro)
+  if (!error && form.aforoModo !== 'no' && (!Number.isInteger(maxAforo) || maxAforo < 1)) error = 'Escribe cuántas personas caben como mucho.'
+  else if (!error && form.aforoModo === 'rango' && (!Number.isInteger(seguroAforo) || seguroAforo < 1 || seguroAforo >= maxAforo))
+    error = 'En el rango, el primer número tiene que ser menor que el máximo.'
+  const aforo =
+    form.aforoModo === 'no' ? null : { max: maxAforo, seguro: form.aforoModo === 'rango' ? seguroAforo : null }
+
   const limpio = {
+    ...reservaMesaDe(local),
     cobro: form.cobro,
     precio: form.cobro === 'precio' ? Math.round(precio) || 0 : 0,
     consumoMinimo: form.cobro === 'gratis' ? Math.round(consumo) || 0 : 0,
     tolerancia: form.tolerancia,
     gruposGrandes: form.gruposGrandes,
+    aforo,
   }
   const previa = ofertaMesas({ ...local, reservaMesa: limpio }, Number(local.intervaloMinutos) || 60)
   const tope = maxPersonas(planoDeLocal(local))
@@ -404,10 +449,89 @@ function FormReservaMesa({ local, onGuardar }) {
         </p>
       </Seccion>
 
+      <Seccion titulo="Cuántas personas a la vez" extra={form.aforoModo === 'no' ? 'Sin tope' : null}>
+        <div className="modal-negocio-segmentado modal-negocio-segmentado--tono" role="group" aria-label="Aforo del local">
+          <button type="button" aria-pressed={form.aforoModo === 'no'} onClick={() => cambiar('aforoModo', 'no')}>
+            Sin tope
+          </button>
+          <button type="button" aria-pressed={form.aforoModo === 'fijo'} onClick={() => cambiar('aforoModo', 'fijo')}>
+            Un número
+          </button>
+          <button type="button" aria-pressed={form.aforoModo === 'rango'} onClick={() => cambiar('aforoModo', 'rango')}>
+            Entre dos
+          </button>
+        </div>
+        {form.aforoModo === 'fijo' && (
+          <label className="modal-negocio-campo">
+            <span>Como mucho</span>
+            <span className="catalogo-precio-campo">
+              <input
+                className="modal-negocio-input"
+                type="number"
+                inputMode="numeric"
+                min={1}
+                value={form.aforoMax}
+                placeholder="40"
+                onChange={(e) => cambiar('aforoMax', e.target.value)}
+              />
+              <em>personas</em>
+            </span>
+          </label>
+        )}
+        {form.aforoModo === 'rango' && (
+          <div className="mesas-aforo-rango">
+            <label className="modal-negocio-campo">
+              <span>Lo cómodo</span>
+              <span className="catalogo-precio-campo">
+                <input
+                  className="modal-negocio-input"
+                  type="number"
+                  inputMode="numeric"
+                  min={1}
+                  value={form.aforoSeguro}
+                  placeholder="35"
+                  onChange={(e) => cambiar('aforoSeguro', e.target.value)}
+                />
+                <em>pers.</em>
+              </span>
+            </label>
+            <label className="modal-negocio-campo">
+              <span>Como mucho</span>
+              <span className="catalogo-precio-campo">
+                <input
+                  className="modal-negocio-input"
+                  type="number"
+                  inputMode="numeric"
+                  min={1}
+                  value={form.aforoMax}
+                  placeholder="40"
+                  onChange={(e) => cambiar('aforoMax', e.target.value)}
+                />
+                <em>pers.</em>
+              </span>
+            </label>
+          </div>
+        )}
+        <p className="modal-negocio-nota">
+          {form.aforoModo === 'no'
+            ? 'Solo manda lo que caben tus mesas.'
+            : form.aforoModo === 'fijo'
+              ? 'A la misma hora no entran más personas que esto por Citaly.'
+              : 'Hasta lo cómodo, todo normal. De ahí al máximo te avisamos de que estás cerca del límite, para que lo pienses al dar cada mesa.'}
+        </p>
+        {form.aforoModo !== 'no' && (
+          <p className="modal-negocio-nota mesas-nota-caso">
+            Ojo: una hora también se cierra si aún te quedan plazas pero ninguna mesa libre le sirve al grupo. Por ejemplo:
+            con 10 mesas de 4 y diez parejas, ocupas 20 de 40 plazas, pero no queda ninguna mesa. A esa hora ya no entran
+            reservas, porque no las podrías sentar.
+          </p>
+        )}
+      </Seccion>
+
       <Seccion titulo="Grupos" extra={`Hasta ${tope}`}>
         <p className="modal-negocio-nota">
-          Los grupos grandes reservan mesas juntas: las que marcas como unibles al editar la sala. Así el cliente elige
-          dónde se sienta y no hay que cuadrar nada al llegar.
+          Para los grupos que no caben en una mesa, juntas mesas tú al darles sitio. Las que marcas como unibles al editar
+          la sala te las sugerimos primero.
         </p>
       </Seccion>
 
@@ -431,6 +555,214 @@ function FormReservaMesa({ local, onGuardar }) {
   )
 }
 
+/* ---------- Dar mesas solo ---------- */
+
+const CASOS_EXPLICADOS = [
+  {
+    id: 'justa',
+    titulo: 'Van justo los de la mesa',
+    ejemplo: 'Van 4 y queda libre una mesa para 4.',
+  },
+  {
+    id: 'menos',
+    titulo: 'Van menos que lo cómodo',
+    ejemplo: 'Van 3 y la mesa libre es para 4 (desde 2). Les sobra una silla.',
+  },
+  {
+    id: 'mas',
+    titulo: 'Van más que lo cómodo',
+    ejemplo: 'Van 5 y la mesa libre es para 4, pero aguanta 6 apretados.',
+  },
+  {
+    id: 'bajo',
+    titulo: 'Van menos que el mínimo',
+    ejemplo: 'Va 1 y la única libre es una mesa para 4 que pide al menos 2.',
+  },
+]
+
+function FormAsignar({ local, onGuardar }) {
+  const [activo, setActivo] = useState(Boolean(local.aceptarSolo))
+  const [casos, setCasos] = useState(() => casosDe(reservaMesaDe(local)))
+
+  const guardar = (e) => {
+    e.preventDefault()
+    onGuardar({ aceptarSolo: activo, reservaMesa: { ...reservaMesaDe(local), casos } }, null)
+  }
+
+  return (
+    <form className="modal-negocio-stack" onSubmit={guardar} noValidate>
+      <div className="mesas-recomendacion" data-entra>
+        <p>
+          <strong>Te recomendamos dar tú las mesas.</strong> Nadie conoce tu sala como tú: quién repite, qué mesa
+          prefiere cada uno, cuándo conviene dejar sitio a un grupo. Con una persona detrás la sala se organiza mejor.
+        </p>
+        <p>Si vas con prisa, Citaly puede darlas sola en los casos fáciles. Tú eliges cuáles.</p>
+      </div>
+
+      <Seccion titulo="Que Citaly dé las mesas sola">
+        <div className="modal-negocio-segmentado modal-negocio-segmentado--tono mesas-segmentado--dos" role="group" aria-label="Dar mesas solo">
+          <button type="button" aria-pressed={!activo} onClick={() => setActivo(false)}>
+            No, las doy yo
+          </button>
+          <button type="button" aria-pressed={activo} onClick={() => setActivo(true)}>
+            Sí, en algunos casos
+          </button>
+        </div>
+        <p className="modal-negocio-nota">
+          {activo
+            ? 'Cuando entra una reserva, Citaly mira la mejor mesa libre para ese grupo. Según el caso, se la da al momento o te la deja a ti.'
+            : 'Cada reserva te llega para que la aceptes y le des mesa. Tienes hasta 1 hora antes de la reserva.'}
+        </p>
+      </Seccion>
+
+      {activo && (
+        <>
+          {CASOS_EXPLICADOS.map((c) => (
+            <Seccion key={c.id} titulo={c.titulo}>
+              <p className="modal-negocio-nota mesas-caso-ejemplo">{c.ejemplo}</p>
+              <div className="modal-negocio-segmentado modal-negocio-segmentado--tono mesas-segmentado--dos" role="group" aria-label={c.titulo}>
+                <button type="button" aria-pressed={casos[c.id] === 'dueno'} onClick={() => setCasos((x) => ({ ...x, [c.id]: 'dueno' }))}>
+                  Lo miro yo
+                </button>
+                <button type="button" aria-pressed={casos[c.id] === 'auto'} onClick={() => setCasos((x) => ({ ...x, [c.id]: 'auto' }))}>
+                  Que la dé Citaly
+                </button>
+              </div>
+            </Seccion>
+          ))}
+
+          <Seccion titulo="Hay que juntar mesas">
+            <p className="modal-negocio-nota mesas-caso-ejemplo">Van 9 y ninguna mesa sola les sirve.</p>
+            <p className="modal-negocio-nota mesas-caso-fijo">
+              Siempre lo miras tú (o alguien de tu equipo): juntar mesas cambia la sala y lo tiene que decidir una persona.
+            </p>
+          </Seccion>
+
+          <p className="modal-negocio-nota">
+            Citaly tampoco da mesa sola si con esa reserva pasas de lo cómodo de tu aforo, ni usa las mesas «solo en el
+            local». Esas te llegan a ti.
+          </p>
+        </>
+      )}
+
+      <button type="submit" className="modal-negocio-accion-principal">
+        Guardar
+      </button>
+      {activo && (
+        <button type="button" className="catalogo-boton-secundario" onClick={() => setCasos(CASOS_POR_DEFECTO)}>
+          Volver a lo recomendado
+        </button>
+      )}
+    </form>
+  )
+}
+
+/* ---------- Fotos de las zonas ---------- */
+
+function FotosZonas({ local, onGuardar }) {
+  const plano = planoDeLocal(local)
+  const zonas = zonasConFoto(plano)
+  const [fotos, setFotos] = useState(() => ({ ...(local.fotosZonas ?? {}) }))
+  const [error, setError] = useState(null)
+  const [subiendo, setSubiendo] = useState(null)
+
+  const agregar = async (zonaId, archivos) => {
+    const lista = [...(archivos ?? [])].slice(0, MAX_FOTOS_ZONA - (fotos[zonaId]?.length ?? 0))
+    if (!lista.length) return
+    const malo = lista.map(errorDeFoto).find(Boolean)
+    if (malo) {
+      setError(malo)
+      return
+    }
+    setError(null)
+    setSubiendo(zonaId)
+    try {
+      const nuevas = await Promise.all(lista.map(comprimirFoto))
+      setFotos((f) => ({ ...f, [zonaId]: [...(f[zonaId] ?? []), ...nuevas].slice(0, MAX_FOTOS_ZONA) }))
+    } catch {
+      setError('No se pudo leer la foto. Prueba con otra.')
+    } finally {
+      setSubiendo(null)
+    }
+  }
+  const quitar = (zonaId, url) => setFotos((f) => ({ ...f, [zonaId]: (f[zonaId] ?? []).filter((x) => x !== url) }))
+
+  const guardar = () => {
+    const limpias = Object.fromEntries(
+      Object.entries(fotos).filter(([id, l]) => zonas.some((z) => z.id === id) && l?.length),
+    )
+    if (onGuardar({ fotosZonas: limpias }, { tipo: 'mesas' }) === false) setError('El navegador no tiene sitio para tantas fotos.')
+  }
+
+  if (!zonas.length) {
+    return (
+      <div className="modal-negocio-stack">
+        <div className="mesas-recomendacion" data-entra>
+          <p>
+            <strong>Aún no tienes zonas en tu sala.</strong> Al editar la sala, pon una «Zona» (Terraza, Salón, Reservado…)
+            alrededor de tus mesas, o crea una parte aparte. Luego vuelve aquí y súbele fotos.
+          </p>
+        </div>
+      </div>
+    )
+  }
+
+  return (
+    <div className="modal-negocio-stack">
+      <div className="mesas-recomendacion" data-entra>
+        <p>
+          <strong>Te lo recomendamos mucho.</strong> Cuando le das mesa a alguien, le enseñamos fotos de su zona. Ver
+          dónde se va a sentar le da ganas de ir y le hace sentir que la mesa es suya.
+        </p>
+      </div>
+
+      {zonas.map((z) => {
+        const lista = fotos[z.id] ?? []
+        return (
+          <Seccion key={z.id} titulo={z.nombre} extra={`${z.mesas} ${z.mesas === 1 ? 'mesa' : 'mesas'}`}>
+            <div className="mesas-fotos-zona">
+              {lista.map((url) => (
+                <div key={url.slice(-40)} className="mesas-foto-zona">
+                  <img src={url} alt={`Foto de ${z.nombre}`} loading="lazy" />
+                  <button type="button" onClick={() => quitar(z.id, url)} aria-label={`Quitar foto de ${z.nombre}`}>
+                    <Trash2 size={14} strokeWidth={2.4} aria-hidden="true" />
+                  </button>
+                </div>
+              ))}
+              {lista.length < MAX_FOTOS_ZONA && (
+                <label className="mesas-foto-zona mesas-foto-zona--nueva">
+                  <ImagePlus size={20} strokeWidth={2.2} aria-hidden="true" />
+                  <span>{subiendo === z.id ? 'Leyendo…' : 'Añadir'}</span>
+                  <input
+                    type="file"
+                    accept="image/*"
+                    multiple
+                    className="sr-only"
+                    onChange={(e) => {
+                      agregar(z.id, e.target.files)
+                      e.target.value = ''
+                    }}
+                  />
+                </label>
+              )}
+            </div>
+            {!lista.length && <p className="modal-negocio-nota">Sin fotos todavía.</p>}
+          </Seccion>
+        )
+      })}
+
+      {error && (
+        <p className="catalogo-error" role="alert">
+          {error}
+        </p>
+      )}
+      <button type="button" className="modal-negocio-accion-principal" onClick={guardar} disabled={Boolean(subiendo)}>
+        Guardar fotos
+      </button>
+    </div>
+  )
+}
+
 export default function ContenidoMesas({ modal, local, onNavegar, onGuardar }) {
   switch (modal?.tipo) {
     case 'mesas':
@@ -439,6 +771,10 @@ export default function ContenidoMesas({ modal, local, onNavegar, onGuardar }) {
       return <FormMesa key={modal.id} local={local} id={modal.id} onGuardar={onGuardar} onNavegar={onNavegar} />
     case 'reservaMesa':
       return <FormReservaMesa local={local} onGuardar={onGuardar} />
+    case 'asignar':
+      return <FormAsignar local={local} onGuardar={onGuardar} />
+    case 'fotosZonas':
+      return <FotosZonas local={local} onGuardar={onGuardar} />
     default:
       return null
   }

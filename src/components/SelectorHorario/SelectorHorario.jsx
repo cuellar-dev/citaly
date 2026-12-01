@@ -7,7 +7,15 @@ import './selectorHorario.css'
 const TITULO = {
   pasada: 'Esa hora ya pasó',
   ocupada: 'Ya tienes una reserva a esta hora aquí',
-  completa: 'A esa hora no queda mesa para tu grupo',
+  completa: 'A esa hora no queda sitio para tu grupo',
+  pronto: 'Muy pronto: el local necesita un par de horas para prepararte la mesa',
+}
+
+const ARIA = {
+  pasada: ', ya pasó',
+  ocupada: ', ya reservada por ti',
+  completa: ', no queda sitio para tu grupo',
+  pronto: ', muy pronto para reservar',
 }
 
 function SelectorHorario({ horas, horarioSeleccionado, onSeleccionar }) {
@@ -23,9 +31,7 @@ function SelectorHorario({ horas, horarioSeleccionado, onSeleccionar }) {
             disabled={!libre}
             title={TITULO[estado]}
             aria-pressed={activo}
-            aria-label={`${hora}${estado === 'pasada' ? ', ya pasó' : ''}${
-              estado === 'ocupada' ? ', ya reservada por ti' : ''
-            }${estado === 'completa' ? ', no queda mesa para tu grupo' : ''}`}
+            aria-label={`${hora}${ARIA[estado] ?? ''}`}
             className={`selector-horario-item selector-horario-item--${estado}${
               activo ? ' selector-horario-item--activo' : ''
             }`}

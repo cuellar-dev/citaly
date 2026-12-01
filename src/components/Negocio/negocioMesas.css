@@ -74,89 +74,296 @@
   background: var(--tarjeta-fondo);
 }
 
-.sala-turno-cabecera {
+/* ‹ 11:00 ›: el turno que se mira. */
+.sala-hora {
   display: flex;
-  align-items: baseline;
+  align-items: center;
   justify-content: space-between;
   gap: 10px;
 }
 
-.sala-turno-titulo {
-  margin: 0;
-  font-family: var(--font-familyDrink);
-  font-size: 1.05rem;
-  font-weight: 600;
-  text-align: left;
-}
-
-.sala-turno-cuenta {
-  font-size: 12px;
-  font-weight: 700;
-  color: var(--fonts-color-primary-weak);
-  white-space: nowrap;
-}
-
-.sala-turno-cuenta strong {
-  color: var(--primary-texto);
-}
-
-.sala-turno-horas {
-  display: flex;
-  gap: 6px;
-  margin: 0 -14px;
-  padding: 0 14px 2px;
-  overflow-x: auto;
-  scrollbar-width: none;
-}
-
-.sala-turno-horas::-webkit-scrollbar {
-  display: none;
-}
-
-.sala-turno-hora {
+.sala-hora-flecha {
+  display: grid;
+  place-items: center;
+  width: 48px;
+  height: 48px;
   flex-shrink: 0;
-  min-height: 34px;
-  padding: 0 12px;
-  border: 1px solid rgb(var(--tinte) / calc(0.1 * var(--tinte-fuerza)));
-  border-radius: 999px;
+  border: 1px solid rgb(var(--tinte) / calc(0.12 * var(--tinte-fuerza)));
+  border-radius: 16px;
   background: transparent;
-  color: var(--fonts-color-primary-weak);
-  font: inherit;
-  font-size: 12.5px;
-  font-weight: 700;
-  font-variant-numeric: tabular-nums;
+  color: var(--fonts-color-primary);
   cursor: pointer;
+  transition: transform 0.15s ease, opacity 0.2s ease;
 }
 
-.sala-turno-hora[aria-pressed='true'] {
-  border-color: transparent;
-  background: var(--primary-color);
-  color: #062a26;
+.sala-hora-flecha:active:not(:disabled) {
+  transform: scale(0.94);
 }
 
-.sala-turno-hora--pasada:not([aria-pressed='true']) {
-  opacity: 0.5;
+.sala-hora-flecha:disabled {
+  opacity: 0.25;
+  cursor: default;
 }
 
-.sala-turno-hora b {
-  margin-left: 5px;
-  font-weight: 700;
+.sala-hora-flecha:focus-visible {
+  outline: 2px solid var(--primary-color);
+  outline-offset: 2px;
+}
+
+.sala-hora-centro {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  min-width: 0;
+  text-align: center;
+}
+
+.sala-hora-centro strong {
+  font-family: var(--font-familyDrink);
+  font-size: 1.6rem;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  line-height: 1.1;
+}
+
+.sala-hora-centro span {
+  color: var(--fonts-color-primary-weak);
+  font-size: 12.5px;
+  font-weight: 600;
+}
+
+.sala-hora-centro b {
   color: var(--yellow-texto);
 }
 
-.sala-turno-hora[aria-pressed='true'] b {
-  color: inherit;
+.sala-hora-puntos {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 4px;
 }
 
-.sala-turno .mapa-mesas-container {
-  padding: 6px;
+.sala-hora-punto {
+  width: 6px;
+  height: 6px;
+  border-radius: 999px;
+  background: rgb(var(--tinte) / calc(0.16 * var(--tinte-fuerza)));
+  transition: width 0.25s var(--ease-out, ease-out), background 0.2s ease;
 }
 
-.sala-turno .mapa-mesas-leyenda-container {
-  margin-top: 0;
+.sala-hora-punto--espera {
+  background: var(--yellow-color);
 }
 
-.sala-turno-quienes {
+.sala-hora-punto--activo {
+  width: 16px;
+  background: var(--primary-color);
+}
+
+/* Aforo del turno. */
+.sala-aforo {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 10px 12px;
+  border-radius: 14px;
+  background: rgb(var(--tinte) / calc(0.04 * var(--tinte-fuerza)));
+}
+
+.sala-aforo-fila {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.sala-aforo-fila small {
+  color: var(--fonts-color-primary-weak);
+  font-weight: 600;
+}
+
+.sala-aforo-barra {
+  position: relative;
+  height: 6px;
+  border-radius: 999px;
+  background: rgb(var(--tinte) / calc(0.1 * var(--tinte-fuerza)));
+}
+
+.sala-aforo-barra span {
+  position: absolute;
+  inset: 0 auto 0 0;
+  border-radius: inherit;
+  background: var(--primary-color);
+  transition: width 0.4s var(--ease-out, ease-out);
+}
+
+.sala-aforo-barra i {
+  position: absolute;
+  top: -3px;
+  bottom: -3px;
+  width: 2px;
+  border-radius: 2px;
+  background: var(--yellow-color);
+}
+
+.sala-aforo--cerca .sala-aforo-barra span {
+  background: var(--yellow-color);
+}
+
+.sala-aforo--lleno .sala-aforo-barra span,
+.sala-aforo--pasado .sala-aforo-barra span {
+  background: var(--rosa, #ef476f);
+}
+
+.sala-aviso {
+  display: flex;
+  align-items: flex-start;
+  gap: 6px;
+  margin: 0;
+  color: var(--yellow-texto);
+  font-size: 12.5px;
+  font-weight: 600;
+  line-height: 1.4;
+}
+
+.sala-aviso svg {
+  flex-shrink: 0;
+  margin-top: 2px;
+}
+
+.sala-aviso--info {
+  color: var(--fonts-color-primary-weak);
+}
+
+/* El cuadrito de una mesa dada: quién viene. */
+.sala-cuadrito {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  padding: 12px 14px;
+  border: 1px solid color-mix(in srgb, var(--primary-color) 45%, transparent);
+  border-radius: 16px;
+  background: color-mix(in srgb, var(--primary-color) 8%, var(--tarjeta-fondo));
+  animation: sala-entra 0.22s var(--ease-out, ease-out);
+}
+
+@keyframes sala-entra {
+  from {
+    opacity: 0;
+    transform: translateY(6px) scale(0.98);
+  }
+}
+
+.sala-cuadrito-cerrar {
+  position: absolute;
+  top: 6px;
+  right: 6px;
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  border: 0;
+  border-radius: 12px;
+  background: transparent;
+  color: var(--fonts-color-primary-weak);
+  cursor: pointer;
+}
+
+.sala-cuadrito p {
+  margin: 0;
+}
+
+.sala-cuadrito-mesa {
+  color: var(--primary-texto);
+  font-size: 12px;
+  font-weight: 800;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.sala-cuadrito-quien {
+  font-family: var(--font-familyDrink);
+  font-size: 1.05rem;
+  font-weight: 600;
+}
+
+.sala-cuadrito-linea,
+.sala-cuadrito-nota {
+  color: var(--fonts-color-primary-weak);
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.sala-cuadrito-contacto {
+  display: flex;
+  gap: 8px;
+  margin-top: 6px;
+}
+
+.sala-cuadrito-contacto a {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  min-height: 36px;
+  padding: 0 12px;
+  border-radius: 999px;
+  background: rgb(var(--tinte) / calc(0.07 * var(--tinte-fuerza)));
+  color: var(--fonts-color-primary);
+  font-size: 12.5px;
+  font-weight: 700;
+  text-decoration: none;
+}
+
+/* Dar mesa a una reserva. */
+.sala-dar {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 14px;
+  border: 1.5px solid color-mix(in srgb, var(--yellow-color) 55%, transparent);
+  border-radius: 18px;
+  background: color-mix(in srgb, var(--yellow-color) 7%, var(--tarjeta-fondo));
+  animation: sala-entra 0.22s var(--ease-out, ease-out);
+}
+
+.sala-dar-cabeza {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.sala-dar-titulo {
+  margin: 0;
+  font-family: var(--font-familyDrink);
+  font-size: 1.1rem;
+  font-weight: 600;
+}
+
+.sala-dar-sub {
+  margin: 2px 0 0;
+  color: var(--fonts-color-primary-weak);
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.sala-dar-cerrar {
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  flex-shrink: 0;
+  border: 0;
+  border-radius: 12px;
+  background: transparent;
+  color: var(--fonts-color-primary-weak);
+  cursor: pointer;
+}
+
+.sala-dar-gustos {
   display: flex;
   flex-wrap: wrap;
   gap: 6px;
@@ -165,53 +372,351 @@
   list-style: none;
 }
 
-.sala-turno-quienes li {
-  padding: 5px 10px;
+.sala-dar-gustos li {
+  padding: 4px 10px;
   border-radius: 999px;
-  background: rgb(var(--tinte) / calc(0.05 * var(--tinte-fuerza)));
+  background: rgb(var(--tinte) / calc(0.07 * var(--tinte-fuerza)));
   font-size: 12px;
-  font-weight: 600;
+  font-weight: 700;
 }
 
-.sala-turno-quienes b {
-  color: var(--primary-texto);
+.sala-dar-gustos .sala-dar-gustos-nota {
+  background: transparent;
+  color: var(--fonts-color-primary-weak);
+  font-style: italic;
 }
 
-.sala-turno-quienes .sala-turno-quienes--pendiente b {
+.sala-dar-pista {
+  margin: 0;
+  color: var(--fonts-color-primary-weak);
+  font-size: 13px;
+  line-height: 1.45;
+}
+
+.sala-dar-eleccion {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 10px 12px;
+  border-radius: 14px;
+  background: rgb(var(--tinte) / calc(0.05 * var(--tinte-fuerza)));
+}
+
+.sala-dar-eleccion svg {
+  flex-shrink: 0;
+  margin-top: 2px;
   color: var(--yellow-texto);
 }
 
-/* En la sala del dueño los colores se invierten: lo que importa es lo
-   reservado, así que eso brilla y lo libre se apaga. */
-.sala-turno .mesa--disponible .mesa-forma {
-  fill: color-mix(in srgb, var(--primary-color-weak-full) 55%, transparent);
+.sala-dar-eleccion strong {
+  font-size: 14px;
 }
 
-.sala-turno .mesa--ocupado .mesa-forma {
-  fill: var(--primary-color);
+.sala-dar-eleccion small {
+  color: var(--fonts-color-primary-weak);
+  font-size: 12.5px;
+  font-weight: 600;
 }
 
-.sala-turno .mesa--pendiente .mesa-forma {
-  fill: color-mix(in srgb, var(--yellow-color) 80%, transparent);
+.sala-dar-eleccion p {
+  margin: 3px 0 0;
+  color: var(--fonts-color-primary-weak);
+  font-size: 12.5px;
+  line-height: 1.4;
 }
 
-.sala-turno .mesa--pendiente .mesa-etiqueta {
-  fill: #2a2206;
+.sala-dar-eleccion--mal p {
+  color: var(--rosa, #ef476f);
+  font-weight: 600;
 }
 
-.sala-swatch--libre {
-  background-color: color-mix(in srgb, var(--primary-color-weak-full) 55%, transparent);
+.sala-dar-botones {
+  display: flex;
+  gap: 8px;
 }
 
-.sala-swatch--reservada {
-  background-color: var(--primary-color);
-}
-
-.sala-turno .mapa-mesas-leyenda-container {
-  flex-wrap: wrap;
+.sala-dar-boton {
+  display: inline-flex;
+  align-items: center;
   justify-content: center;
-  gap: 4px 12px;
+  gap: 6px;
+  min-height: 44px;
+  padding: 0 14px;
+  border: 1px solid rgb(var(--tinte) / calc(0.14 * var(--tinte-fuerza)));
   border-radius: 14px;
+  background: transparent;
+  color: var(--fonts-color-primary);
+  font: inherit;
+  font-size: 14px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: transform 0.15s ease, opacity 0.2s ease;
+}
+
+.sala-dar-boton:active:not(:disabled) {
+  transform: scale(0.97);
+}
+
+.sala-dar-boton:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+
+.sala-dar-boton--si {
+  flex: 1;
+  border-color: transparent;
+  background: var(--primary-color);
+  color: #062a26;
+}
+
+.sala-dar-boton--no {
+  color: var(--rosa, #ef476f);
+}
+
+.sala-dar-seguro {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 12px;
+  border-radius: 14px;
+  background: color-mix(in srgb, var(--rosa, #ef476f) 10%, transparent);
+}
+
+.sala-dar-seguro p {
+  margin: 0;
+  font-size: 13.5px;
+  line-height: 1.45;
+}
+
+/* Las reservas que esperan mesa en el turno. */
+.sala-esperan {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.sala-esperan-titulo {
+  margin: 4px 0 0;
+  color: var(--yellow-texto);
+  font-size: 12px;
+  font-weight: 800;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.sala-esperan ul {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.sala-espera {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 12px;
+  border: 1px solid rgb(var(--tinte) / calc(0.08 * var(--tinte-fuerza)));
+  border-radius: 16px;
+}
+
+.sala-espera--activa {
+  border-color: color-mix(in srgb, var(--yellow-color) 60%, transparent);
+}
+
+.sala-espera--urgente {
+  border-color: color-mix(in srgb, var(--rosa, #ef476f) 65%, transparent);
+  background: color-mix(in srgb, var(--rosa, #ef476f) 7%, transparent);
+}
+
+.sala-espera-textos {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+  flex: 1 1 180px;
+}
+
+.sala-espera-textos strong {
+  font-size: 14.5px;
+}
+
+.sala-espera-textos span {
+  color: var(--fonts-color-primary-weak);
+  font-size: 12.5px;
+  font-weight: 600;
+}
+
+.sala-espera-plazo {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.sala-espera--urgente .sala-espera-plazo {
+  color: var(--rosa, #ef476f) !important;
+  font-weight: 800 !important;
+}
+
+.sala-espera-sinsitio {
+  color: var(--yellow-texto) !important;
+}
+
+.sala-espera-botones {
+  display: flex;
+  gap: 8px;
+  flex: 1 1 200px;
+  justify-content: flex-end;
+}
+
+.sala-espera-botones .sala-dar-boton--no {
+  width: 44px;
+  padding: 0;
+  flex-shrink: 0;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sala-cuadrito,
+  .sala-dar {
+    animation: none;
+  }
+}
+/* ---------- Ajustes de mesas: atajos, recomendaciones, fotos, aforo ---------- */
+
+.mesas-atajo {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  min-height: 56px;
+  padding: 10px 14px;
+  border: 1px solid rgb(var(--tinte) / calc(0.1 * var(--tinte-fuerza)));
+  border-radius: 16px;
+  background: transparent;
+  color: var(--fonts-color-primary);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.mesas-atajo > span {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.mesas-atajo strong {
+  font-size: 14px;
+}
+
+.mesas-atajo small {
+  color: var(--fonts-color-primary-weak);
+  font-size: 12.5px;
+  font-weight: 600;
+}
+
+.mesas-atajo--aviso {
+  border-color: color-mix(in srgb, var(--yellow-color) 55%, transparent);
+  background: color-mix(in srgb, var(--yellow-color) 7%, transparent);
+}
+
+.mesas-atajo--aviso small {
+  color: var(--yellow-texto);
+}
+
+.mesas-recomendacion {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 14px;
+  border-radius: 16px;
+  background: color-mix(in srgb, var(--primary-color) 9%, transparent);
+}
+
+.mesas-recomendacion p {
+  margin: 0;
+  font-size: 13.5px;
+  line-height: 1.5;
+}
+
+.mesas-caso-ejemplo {
+  font-style: italic;
+}
+
+.mesas-caso-fijo {
+  color: var(--yellow-texto) !important;
+  font-weight: 600;
+}
+
+.mesas-nota-caso {
+  padding: 10px 12px;
+  border-radius: 12px;
+  background: rgb(var(--tinte) / calc(0.05 * var(--tinte-fuerza)));
+}
+
+.mesas-aforo-rango {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+}
+
+.mesas-fotos-zona {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(92px, 1fr));
+  gap: 8px;
+}
+
+.mesas-foto-zona {
+  position: relative;
+  aspect-ratio: 4 / 3;
+  overflow: hidden;
+  border-radius: 12px;
+  background: rgb(var(--tinte) / calc(0.06 * var(--tinte-fuerza)));
+}
+
+.mesas-foto-zona img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.mesas-foto-zona button {
+  position: absolute;
+  top: 4px;
+  right: 4px;
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  border: 0;
+  border-radius: 10px;
+  background: rgb(0 0 0 / 0.55);
+  color: #fff;
+  cursor: pointer;
+}
+
+.mesas-foto-zona--nueva {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  border: 1.5px dashed rgb(var(--tinte) / calc(0.25 * var(--tinte-fuerza)));
+  color: var(--fonts-color-primary-weak);
+  font-size: 12.5px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.mesas-foto-zona--nueva:focus-within {
+  outline: 2px solid var(--primary-color);
+  outline-offset: 2px;
 }
 
 /* Botón para abrir el editor de la sala. */

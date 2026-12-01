@@ -31,13 +31,16 @@ function hhmm(minutos) {
 export function reservaDeMesa(local, mesa, datos) {
   const { precio, consumoMinimo } = cobroDeMesa(local, mesa)
   const personas = datos.personas ?? mesa.capacidad
+  const gente = `${personas} ${personas === 1 ? 'persona' : 'personas'}`
+  /* Desde el 01-12 la mesa la da el local: las pendientes aún no tienen. */
+  const sinMesa = datos.estadoReserva === PENDIENTE
   return {
     esLugar: true,
     duracion: Number(local.intervaloMinutos) || 60,
-    mesaId: mesa.id,
+    mesaId: sinMesa ? undefined : mesa.id,
     personas,
-    linea: `${mesa.codigo} · ${personas} ${personas === 1 ? 'persona' : 'personas'}`,
-    detalle: [mesa.ubicacion, consumoMinimo ? `consumo mínimo ${consumoMinimo} CUP` : null].filter(Boolean).join(' · '),
+    linea: sinMesa ? `${gente} · espera mesa` : `${mesa.codigo} · ${gente}`,
+    detalle: [sinMesa ? null : mesa.ubicacion, consumoMinimo ? `consumo mínimo ${consumoMinimo} CUP` : null].filter(Boolean).join(' · '),
     precio,
     /* Para el "Estimado" del día: si la reserva es gratis, cuenta lo que se
        compromete a gastar. */
@@ -55,10 +58,19 @@ function reservasHoy(local, fecha, creadaEn, mesas) {
     r('mesa-hoy-2', 'm-7', { horario: '13:00', cliente: 'Luis Herrera', telefono: '+53 5288 1145', personas: 6, estadoReserva: CONFIRMADA }),
     r('mesa-hoy-3', 'm-4', { horario: '13:00', cliente: 'Yania Cruz', telefono: '+53 5367 9902', personas: 3, estadoReserva: CANCELADA }),
     r('mesa-hoy-4', 'm-6', { horario: '14:00', cliente: 'Reinaldo Pupo', telefono: '+53 5340 2218', personas: 4, estadoReserva: POR_TI }),
-    r('mesa-hoy-5', 'm-3', { horario: '19:00', cliente: 'Marisol Vega', telefono: '+53 5590 7431', personas: 2, estadoReserva: PENDIENTE }),
+    r('mesa-hoy-5', 'm-3', {
+      horario: '19:00',
+      cliente: 'Marisol Vega',
+      telefono: '+53 5590 7431',
+      personas: 2,
+      estadoReserva: PENDIENTE,
+      preferencias: ['ventana'],
+      notas: 'Aniversario',
+    }),
     r('mesa-hoy-6', 'm-5', { horario: '20:00', cliente: 'Alejandro Díaz', telefono: '+53 5221 0098', personas: 4, estadoReserva: CONFIRMADA }),
     r('mesa-hoy-7', 'm-7', { horario: '20:00', cliente: 'Thalía Ramos', telefono: '+53 5318 6620', personas: 5, estadoReserva: POR_TI }),
     r('mesa-hoy-8', 'm-2', { horario: '20:00', cliente: 'Pedro Luis Gil', personas: 2, estadoReserva: PENDIENTE }),
+    r('mesa-hoy-9', 'm-7', { horario: '20:00', cliente: 'Yania Cruz', telefono: '+53 5367 9902', personas: 9, estadoReserva: PENDIENTE, notas: 'Cumpleaños' }),
   ]
 }
 

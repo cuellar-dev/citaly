@@ -1,4 +1,4 @@
-import { CATALOGO, choques, esMesa, fueraDelLocal, mesasDe } from '../modelo.js'
+import { CATALOGO, choques, esMesa, fueraDelLocal, mesasDe, pisosReales } from '../modelo.js'
 
 /* Lo que se revisa antes de guardar la sala.
    bloquea = true → no se puede guardar hasta arreglarlo.
@@ -39,8 +39,9 @@ export function problemasDelPlano(plano) {
     lista.push({ id: 'sin-entrada', bloquea: false, ids: [], texto: 'Falta la entrada: ayuda mucho a que el cliente se ubique.' })
   }
 
-  if (plano.pisos.length > 1) {
-    for (const piso of plano.pisos) {
+  const reales = pisosReales(plano)
+  if (reales.length > 1) {
+    for (const piso of reales) {
       if (!plano.piezas.some((p) => p.piso === piso.id && p.tipo === 'escalera')) {
         lista.push({ id: `escalera-${piso.id}`, bloquea: false, ids: [], texto: `En «${piso.nombre}» no hay escalera.` })
       }

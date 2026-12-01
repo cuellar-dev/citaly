@@ -16,7 +16,7 @@ const AGENDA_VACIA = { dias: [], fechas: [], primeraReservable: null, sinHuecos:
  * cerraba hoy la pantalla marcaba igual un día inservible; ahora, mientras el
  * usuario no toque nada, se usa el primer día con hueco de verdad.
  */
-export function useReserva(local, citas = [], { completasDe } = {}) {
+export function useReserva(local, citas = [], { completasDe, antelacionMinutos = 0 } = {}) {
   const [hoy, setHoy] = useState(() => startOfToday())
   const [ahora, setAhora] = useState(() => new Date())
   /* ?fecha=yyyy-MM-dd llega desde «Busco otra hora» en Mis citas: arranca en
@@ -65,8 +65,9 @@ export function useReserva(local, citas = [], { completasDe } = {}) {
       tomadasDe: (fecha) => horasYaReservadas(citas, localId, fecha),
       /* Locales de mesas: horas en las que no queda mesa para el grupo. */
       completasDe,
+      antelacionMinutos,
     })
-  }, [local, localId, hoy, ahora, citas, completasDe])
+  }, [local, localId, hoy, ahora, citas, completasDe, antelacionMinutos])
 
   const dia = diaEnUso(agenda, fechaSeleccionada)
 

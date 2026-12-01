@@ -24,9 +24,11 @@ export function generarHorarios(apertura, cierre, intervaloMinutos) {
  * en lugar de encontrarse una rejilla a medias sin explicación.
  *
  * libre | pasada (hoy, ya dieron) | ocupada (el usuario ya reservó esa hora aquí)
- *       | completa (locales de mesas: a esa hora no queda mesa para su grupo)
+ *       | completa (locales de mesas: a esa hora no queda sitio para su grupo)
+ *       | pronto   (locales de mesas: faltan menos de `antelacionMinutos`; el
+ *                   dueño necesita ese margen para dar la mesa)
  */
-export function horariosDelDia(local, fecha, { ahora = new Date(), tomadas = [], completas = [] } = {}) {
+export function horariosDelDia(local, fecha, { ahora = new Date(), tomadas = [], completas = [], antelacionMinutos = 0 } = {}) {
   const todas = generarHorarios(
     local.horarioApertura,
     local.horarioCierre,
@@ -35,8 +37,12 @@ export function horariosDelDia(local, fecha, { ahora = new Date(), tomadas = [],
   const esHoy = isSameDay(fecha, ahora)
 
   return todas.map((hora) => {
-    if (esHoy && !isAfter(parse(hora, 'HH:mm', fecha), ahora)) {
+    const momento = parse(hora, 'HH:mm', fecha)
+    if (esHoy && !isAfter(momento, ahora)) {
       return { hora, estado: 'pasada' }
+    }
+    if (antelacionMinutos && momento.getTime() - ahora.getTime() < antelacionMinutos * 60000) {
+      return { hora, estado: 'pronto' }
     }
     if (tomadas.includes(hora)) return { hora, estado: 'ocupada' }
     if (completas.includes(hora)) return { hora, estado: 'completa' }
@@ -56,12 +62,13 @@ export function hayHueco(horas) {
  * la pantalla marcaba igualmente un día que no se podía usar. Ahora se empieza
  * en el primer día con al menos una hora libre.
  */
-export function agendaDelLocal(local, { hoy, ahora = new Date(), diasAMostrar = 14, tomadasDe, completasDe } = {}) {
+export function agendaDelLocal(local, { hoy, ahora = new Date(), diasAMostrar = 14, tomadasDe, completasDe, antelacionMinutos = 0 } = {}) {
   const abiertos = fechasDisponiblesLocal(hoy, local.dias ?? [], diasAMostrar)
 
   const dias = abiertos.map((fecha) => {
     const horas = horariosDelDia(local, fecha, {
       ahora,
+      antelacionMinutos,
       tomadas: tomadasDe ? tomadasDe(fecha) : [],
       completas: completasDe ? completasDe(fecha) : [],
     })

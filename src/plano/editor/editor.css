@@ -346,6 +346,26 @@
   gap: 10px;
 }
 
+.ed-parte {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 12px;
+  border: 1px dashed rgb(var(--tinte) / calc(0.2 * var(--tinte-fuerza)));
+  border-radius: 16px;
+}
+
+.ed-parte-cabeza {
+  display: flex;
+  align-items: flex-end;
+  gap: 8px;
+}
+
+.ed-parte-cabeza .ed-campo {
+  flex: 1;
+  min-width: 0;
+}
+
 .ed-lienzo-mini {
   padding: 10px;
   border-radius: 18px;

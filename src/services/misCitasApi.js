@@ -70,7 +70,10 @@ export function adaptarCita(r) {
     cita.consumoMinimo = r.consumo_minimo ?? null
     /* `mesas` (015): las mesas de la reserva con el id del plano; varias si van juntas. */
     const mesas = Array.isArray(r.mesas) ? r.mesas : []
-    cita.mesa = {
+    cita.preferencias = Array.isArray(r.preferencias) ? r.preferencias : []
+    cita.notas = r.notas_cliente ?? null
+    /* 018: sin mesas, el local aún no le dio mesa. */
+    cita.mesa = !mesas.length ? null : {
       id: mesas[0]?.id ?? r.mesa_id ?? null,
       ids: mesas.length > 1 ? mesas.map((m) => m.id) : undefined,
       codigo: mesas.map((m) => m.nombre).filter(Boolean).join(' + ') || r.mesa?.codigo || null,

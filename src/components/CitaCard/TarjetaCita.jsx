@@ -51,6 +51,7 @@ function AccionesCita({
   horaAnteriorTexto,
   onAceptarHora,
   onOtraHora,
+  notaPendiente = 'Cuando el local acepte, podrás confirmar que vas.',
 }) {
   /* El local propuso otra hora. Va antes que «pasada»: la hora vieja puede
      haber pasado mientras el cliente decide, y la nueva sigue viva. */
@@ -130,7 +131,7 @@ function AccionesCita({
 
   return (
     <div className="tarjeta-cita-botones">
-      <p className="tarjeta-cita-nota">Cuando el local acepte, podrás confirmar que vas.</p>
+      <p className="tarjeta-cita-nota">{notaPendiente}</p>
       <button
         type="button"
         className="tarjeta-cita-boton tarjeta-cita-boton--cancelar"
@@ -164,11 +165,13 @@ function TarjetaCita({
   pasada = false,
   proxima = false,
   etiquetaAria,
+  notaPendiente,
   children,
 }) {
   const clave = claveEstadoReserva(estadoReserva)
   const acciones = (
     <AccionesCita
+      notaPendiente={notaPendiente}
       estadoReserva={estadoReserva}
       pasada={pasada}
       textoCancelar={textoCancelar}

@@ -21,6 +21,10 @@ const TONOS = {
   pausa: 'mostaza',
   /* El local movió la hora: te toca decir si te sirve. */
   nuevaHora: 'mostaza',
+  /* El local te dio mesa (018): es la buena noticia de una reserva de mesa. */
+  tuMesa: 'verde',
+  /* Al dueño: se le acaba el plazo para dar una mesa. */
+  darMesa: 'mostaza',
   aceptada: 'verde',
   aceptoHora: 'verde',
   abre: 'verde',

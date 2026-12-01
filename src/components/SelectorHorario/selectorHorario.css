@@ -70,9 +70,16 @@
   cursor: not-allowed;
 }
 
+/* Mesas: con menos de 2 h el local no llega a darte mesa. */
+.selector-horario-item--pronto {
+  opacity: 0.34;
+  cursor: not-allowed;
+}
+
 .selector-horario-item--pasada:active,
 .selector-horario-item--ocupada:active,
-.selector-horario-item--completa:active {
+.selector-horario-item--completa:active,
+.selector-horario-item--pronto:active {
   transform: none;
 }
 

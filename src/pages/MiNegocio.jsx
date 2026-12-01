@@ -3,7 +3,7 @@ import { addDays, format, parse } from 'date-fns'
 import { es } from 'date-fns/locale'
 import gsap from 'gsap'
 import { useGSAP } from '@gsap/react'
-import { Banknote, CalendarDays, CalendarOff, EyeOff, FileDown, Images, LayoutGrid, MessageSquareQuote, Pencil, Scissors, Timer, UserPlus, Users, UtensilsCrossed, ZapOff } from 'lucide-react'
+import { Banknote, CalendarDays, CalendarOff, CheckCheck, EyeOff, FileDown, Images, LayoutGrid, MessageSquareQuote, Pencil, Scissors, Timer, UserPlus, Users, UtensilsCrossed, ZapOff } from 'lucide-react'
 import CabeceraNegocio from '../components/Negocio/CabeceraNegocio.jsx'
 import CitaDueno from '../components/Negocio/CitaDueno.jsx'
 import FichaLocal from '../components/Negocio/FichaLocal.jsx'
@@ -25,6 +25,7 @@ import ZonaLocal from '../components/Negocio/MiLocal/ZonaLocal.jsx'
 import { ERROR_GUARDAR_EVENTO, MIS_LOCALES_EVENTO, actualizarMiLocal, borrarMiLocal, getMisLocales, guardarSeleccion, leerSeleccion, revisarAprobaciones, sincronizarMisLocales } from '../services/misLocales.js'
 import { PaginaEsqueleto } from '../components/Esqueletos/Esqueletos.jsx'
 import { reservasMesaDemo } from '../data/reservasMesaDemo.js'
+import { darMesaDemo, mesaParaCita, rechazarMesaDemo, reservasPropiasDelLocal } from '../services/mesasDemo.js'
 import { mesasDeLocal } from '../utils/mesas.js'
 import ContenidoModalNegocio from '../components/Negocio/modales/ContenidoModalNegocio.jsx'
 import ModalDiasLibres from '../components/Negocio/modales/ModalDiasLibres.jsx'
@@ -37,6 +38,7 @@ import { getLocalById } from '../services/locales.js'
 import {
   abrirDiasApi,
   aceptarCitaApi,
+  asignarMesaApi,
   cargarCitasDelLocal,
   cargarDiasLibresApi,
   cargarEstadisticasApi,
@@ -93,12 +95,14 @@ const MODALES = {
   servicio: { titulo: 'Servicio', subtitulo: 'Precio y duración', tono: 'verde', Icono: Scissors },
   mesas: { titulo: 'Mesas', subtitulo: 'El plano de tu sala', tono: 'verde', Icono: LayoutGrid },
   mesa: { titulo: 'Mesa', subtitulo: 'Asientos y dónde está', tono: 'verde', Icono: LayoutGrid },
-  reservaMesa: { titulo: 'Precio de la reserva', subtitulo: 'Igual para todas las mesas', tono: 'verde', Icono: UtensilsCrossed },
+  reservaMesa: { titulo: 'Reservas de mesa', subtitulo: 'Precio, aforo y llegadas tarde', tono: 'verde', Icono: UtensilsCrossed },
+  asignar: { titulo: 'Dar mesas solo', subtitulo: 'Cuándo da la mesa Citaly', tono: 'amarillo', Icono: CheckCheck },
+  fotosZonas: { titulo: 'Fotos de tus zonas', subtitulo: 'Lo que ve el cliente de su mesa', tono: 'verde', Icono: Images },
 }
 
 const MODALES_FICHA = new Set(['opiniones', 'galeria', 'editar'])
 const MODALES_CATALOGO = new Set(['servicios', 'servicio'])
-const MODALES_MESAS = new Set(['mesas', 'mesa', 'reservaMesa'])
+const MODALES_MESAS = new Set(['mesas', 'mesa', 'reservaMesa', 'asignar', 'fotosZonas'])
 
 const FILTROS = [
   { id: 'todas', label: 'Todas' },
@@ -303,8 +307,12 @@ function resumenDelDia(citas, ahora, local) {
 
 /* Un local recién creado empieza con la agenda vacía: nada de clientes de mentira. */
 function agendaDemo(local) {
-  if (local.propio) return []
-  return tipoDeLocal(local) === 'mesa' ? reservasMesaDemo(local, AHORA_DEMO) : citasNegocioDemo(local, AHORA_DEMO)
+  const esMesa = tipoDeLocal(local) === 'mesa'
+  /* Las reservas de mesa hechas en este navegador también salen: así se
+     prueba entero «reservar sin mesa → el dueño la da» (services/mesasDemo.js). */
+  const propias = esMesa && !hayApi ? reservasPropiasDelLocal(local) : []
+  if (local.propio) return propias
+  return esMesa ? [...reservasMesaDemo(local, AHORA_DEMO), ...propias] : citasNegocioDemo(local, AHORA_DEMO)
 }
 
 function NegocioAgenda({ idLocal, cabeceraExtra }) {
@@ -449,6 +457,35 @@ function NegocioAgenda({ idLocal, cabeceraExtra }) {
       setCitas((prev) => prev.map((c) => (c.id === id ? { ...c, estadoReserva: antes.estadoReserva } : c)))
       setErrorCitas(error?.message || 'No se pudo cambiar la cita.')
     })
+  }
+
+  /* Mesas (018): aceptar y dar la mesa a la vez. Sin vuelta atrás. */
+  const [asignando, setAsignando] = useState(null)
+  const darMesa = (cita, mesaIds) => {
+    const antes = citas.find((c) => c.id === cita.id)
+    if (!antes) return
+    const mesa = mesaParaCita(local, mesaIds)
+    const gente = `${antes.personas} ${antes.personas === 1 ? 'persona' : 'personas'}`
+    setCitas((prev) =>
+      prev.map((c) =>
+        c.id === cita.id ? { ...c, estadoReserva: POR_TI, mesaIds, linea: `${mesa?.codigo ?? 'Mesa'} · ${gente}`, detalle: mesa?.ubicacion ?? c.detalle } : c,
+      ),
+    )
+    setAsignando(null)
+    if (!conServidor) {
+      if (antes.propiaDemo) darMesaDemo(local, cita.id, mesaIds)
+      return
+    }
+    asignarMesaApi(idLocal, cita.id, mesaIds).catch((error) => {
+      setCitas((prev) => prev.map((c) => (c.id === cita.id ? antes : c)))
+      setErrorCitas(error?.message || 'No se pudo dar la mesa.')
+      setVuelta((v) => v + 1)
+    })
+  }
+  const rechazarReserva = (cita) => {
+    setAsignando(null)
+    cambiarEstado(cita.id, CANCELADA)
+    if (!conServidor && cita.propiaDemo) rechazarMesaDemo(cita.id)
   }
 
   /* Mover la hora: igual que cambiarEstado, se pinta al momento y se deshace
@@ -646,7 +683,9 @@ function NegocioAgenda({ idLocal, cabeceraExtra }) {
         pausa={enPausa ? { hasta: textoHasta(new Date(local.pausa.hasta)) } : null}
         onDiasLibres={() => abrirModal('libres')}
         aceptarSolo={Boolean(local.aceptarSolo)}
-        onAceptarSolo={(aceptarSolo) => guardarFicha({ aceptarSolo })}
+        onAceptarSolo={esMesa ? () => abrirModal('asignar') : (aceptarSolo) => guardarFicha({ aceptarSolo })}
+        etiquetaSolo={esMesa ? 'Dar mesas solo' : undefined}
+        ayudaSolo={esMesa ? 'Citaly da la mesa sola en los casos que tú elijas' : undefined}
         vistas={vistas}
       />
       <div className="negocio-citas">
@@ -684,7 +723,18 @@ function NegocioAgenda({ idLocal, cabeceraExtra }) {
         <TiraDias dias={dias} seleccionada={diaElegido} onElegir={elegirDia} />
 
         {esMesa && diaActual.abre && (
-          <SalaTurno key={diaElegido} local={local} citas={citasDelDia} ahora={AHORA_DEMO} esHoy={esHoy} />
+          <SalaTurno
+            key={diaElegido}
+            local={local}
+            citas={citasDelDia}
+            ahora={reloj}
+            esHoy={esHoy}
+            esPasado={esPasado}
+            asignando={asignando}
+            onAsignando={setAsignando}
+            onAsignar={darMesa}
+            onRechazar={rechazarReserva}
+          />
         )}
 
         {diaActual.abre && conHora.length > 0 && (
@@ -728,10 +778,14 @@ function NegocioAgenda({ idLocal, cabeceraExtra }) {
                         destacada={ahoraEnCurso}
                         atendida={!ahoraEnCurso && grupoCita(cita, AHORA_DEMO) === 'atendidas'}
                         onConfirmar={
-                          cita.estadoReserva === PENDIENTE && !esPasado ? () => cambiarEstado(cita.id, POR_TI) : undefined
+                          cita.estadoReserva === PENDIENTE && !esPasado
+                            ? cita.esLugar
+                              ? () => setAsignando(cita.id)
+                              : () => cambiarEstado(cita.id, POR_TI)
+                            : undefined
                         }
                         onRechazar={
-                          cita.estadoReserva === PENDIENTE && !esPasado ? () => cambiarEstado(cita.id, CANCELADA) : undefined
+                          cita.estadoReserva === PENDIENTE && !esPasado ? () => rechazarReserva(cita) : undefined
                         }
                         localNombre={local.localName}
                         propuestaVence={cita.estadoReserva === HORA_PROPUESTA ? venceLaPropuesta(cita) : null}
@@ -771,9 +825,10 @@ function NegocioAgenda({ idLocal, cabeceraExtra }) {
             local={local}
             onNavegar={setModal}
             onGuardar={(cambios, siguiente) => {
-              guardarFicha(cambios)
+              if (guardarFicha(cambios) === false) return false
               if (siguiente) setModal(siguiente)
               else cerrarModal()
+              return true
             }}
           />
         ) : MODALES_CATALOGO.has(modal?.tipo) ? (

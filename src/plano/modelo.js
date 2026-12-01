@@ -13,7 +13,12 @@
      version: 1,
      tamano: 'pequeno' | 'mediano' | 'grande',
      forma:  { tipo: 'rect' | 'L' | 'U' | 'T', lado: 'ne'|'no'|'se'|'so' | 'arriba'|'abajo' },
-     pisos:  [{ id, nombre }],                 (1 a 3; todos con la misma forma)
+     pisos:  [{ id, nombre }                   (1 a 3; todos con la forma del plano)
+              | { id, nombre, parte: true, tamano, forma }],
+                                               (0 a 3 "partes aparte": una zona
+                                               trasera, un pasillo, un patio… que
+                                               cuesta dibujar dentro de la sala.
+                                               Cada parte tiene su tamaño y forma)
      piezas: [{ id, tipo, piso, x, y, w, h, rot, ...datos según el tipo }],
      juntas: [{ id, mesas: [id, id…], cap: { min, normal, max } }],
    }
@@ -52,6 +57,7 @@ export const NOMBRE_LADO = {
 
 export const LIMITES = {
   pisos: 3,
+  partes: 3,
   piezas: 150,
   mesas: 80,
   juntas: 40,
@@ -102,6 +108,7 @@ export const RASGOS = [
 
 export const NOMBRES_ZONA = ['Salón', 'Terraza', 'Barra', 'Reservado', 'Patio', 'Planta alta']
 export const NOMBRES_PISO = ['Planta baja', 'Arriba', 'Azotea']
+export const NOMBRES_PARTE = ['Zona de atrás', 'Patio', 'Pasillo']
 
 const TIPOS = new Set(Object.keys(CATALOGO))
 const RASGOS_IDS = new Set(RASGOS.map((r) => r.id))
@@ -137,8 +144,19 @@ export function nuevoId(prefijo = 'p') {
 export const familiaDe = (tipo) => CATALOGO[tipo]?.familia ?? null
 export const esMesa = (pieza) => familiaDe(pieza?.tipo) === 'mesa'
 
-export function dimensiones(plano) {
-  return TAMANOS[plano?.tamano] ?? TAMANOS.mediano
+/** Los pisos de verdad (sin las partes aparte). */
+export const pisosReales = (plano) => (plano?.pisos ?? []).filter((p) => !p.parte)
+/** Las partes aparte (zona trasera, patio…). */
+export const partesAparte = (plano) => (plano?.pisos ?? []).filter((p) => p.parte)
+
+/** Tamaño y forma de un piso o parte: las partes llevan los suyos. */
+export function espacioDe(plano, pisoId) {
+  const parte = pisoId ? plano?.pisos?.find((p) => p.id === pisoId && p.parte) : null
+  return parte ? { tamano: parte.tamano, forma: parte.forma } : { tamano: plano?.tamano, forma: plano?.forma }
+}
+
+export function dimensiones(plano, pisoId) {
+  return TAMANOS[espacioDe(plano, pisoId).tamano] ?? TAMANOS.mediano
 }
 
 /** Capacidad por defecto de una mesa según su tipo: { min, normal, max }. */
@@ -150,9 +168,9 @@ export function capPorDefecto(tipo) {
 /* ---------- forma del local ---------- */
 
 /** Los trozos del rectángulo que NO son local (se pintan rayados). */
-export function recortes(plano) {
-  const { ancho, alto } = dimensiones(plano)
-  const { tipo, lado } = plano?.forma ?? { tipo: 'rect' }
+export function recortes(plano, pisoId) {
+  const { ancho, alto } = dimensiones(plano, pisoId)
+  const { tipo, lado } = espacioDe(plano, pisoId).forma ?? { tipo: 'rect' }
   const cx = Math.round(ancho * 0.45)
   const cy = Math.round(alto * 0.45)
   if (tipo === 'L') {
@@ -178,10 +196,10 @@ export function recortes(plano) {
 }
 
 /** Contorno del local como lista de puntos (polígono rectilíneo). */
-export function contorno(plano) {
-  const { ancho: W, alto: H } = dimensiones(plano)
-  const { tipo, lado } = plano?.forma ?? { tipo: 'rect' }
-  const [r1, r2] = recortes(plano)
+export function contorno(plano, pisoId) {
+  const { ancho: W, alto: H } = dimensiones(plano, pisoId)
+  const { tipo, lado } = espacioDe(plano, pisoId).forma ?? { tipo: 'rect' }
+  const [r1, r2] = recortes(plano, pisoId)
   if (tipo === 'L') {
     const { x, y, w, h } = r1
     if (lado === 'ne') return [[0, 0], [x, 0], [x, h], [W, h], [W, H], [0, H]]
@@ -226,10 +244,10 @@ const seCruzan = (a, b, margen = 0) =>
 
 /** ¿La pieza cae fuera del local (bordes o zona rayada)? */
 export function fueraDelLocal(plano, p) {
-  const { ancho, alto } = dimensiones(plano)
+  const { ancho, alto } = dimensiones(plano, p.piso)
   const c = caja(p)
   if (c.x < -0.01 || c.y < -0.01 || c.x + c.w > ancho + 0.01 || c.y + c.h > alto + 0.01) return true
-  return recortes(plano).some((r) => seCruzan(c, r, 0.01))
+  return recortes(plano, p.piso).some((r) => seCruzan(c, r, 0.01))
 }
 
 /* Las paredes, ventanas y entradas van pegadas al borde o encima de otras
@@ -261,7 +279,7 @@ export function distancia(a, b) {
 
 /** Primer hueco libre cerca de un punto para una pieza nueva. */
 export function huecoLibre(plano, pieza) {
-  const { ancho, alto } = dimensiones(plano)
+  const { ancho, alto } = dimensiones(plano, pieza.piso)
   const ocupado = plano.piezas.filter((p) => p.piso === pieza.piso && !NO_CHOCAN.has(p.tipo))
   const cx = Math.round(ancho / 2 - pieza.w / 2)
   const cy = Math.round(alto / 2 - pieza.h / 2)
@@ -284,13 +302,13 @@ export function huecoLibre(plano, pieza) {
  * en la parte que no es local, busca el hueco libre más cercano al centro.
  */
 export function reubicar(plano) {
-  const { ancho, alto } = dimensiones(plano)
   const piezas = []
   for (const p of plano.piezas) {
     if (!fueraDelLocal(plano, p)) {
       piezas.push(p)
       continue
     }
+    const { ancho, alto } = dimensiones(plano, p.piso)
     const c = caja(p)
     const dx = c.x < 0 ? -c.x : c.x + c.w > ancho ? ancho - (c.x + c.w) : 0
     const dy = c.y < 0 ? -c.y : c.y + c.h > alto ? alto - (c.y + c.h) : 0
@@ -315,6 +333,42 @@ export function zonaDe(plano, p) {
 }
 
 export const mesasDe = (plano) => plano.piezas.filter(esMesa)
+
+/** Lo que cabe en un piso o parte: { mesas, asientos, libres } (libres solo con `estados`). */
+export function resumenEspacio(plano, pisoId, estados) {
+  const mesas = mesasDe(plano).filter((m) => m.piso === pisoId)
+  const asientos = mesas.reduce((t, m) => t + m.cap.normal, 0)
+  const libres = estados ? mesas.filter((m) => ['libre', 'opcion'].includes(estados.get(m.id))).length : null
+  return { mesas: mesas.length, asientos, libres }
+}
+
+/**
+ * Las zonas a las que el dueño puede subir fotos: las «Zona» dibujadas
+ * (Terraza, Salón…) y las partes aparte. [{ id, nombre, tipo, mesas }]
+ */
+export function zonasConFoto(plano) {
+  const mesas = mesasDe(plano)
+  const zonas = plano.piezas
+    .filter((p) => p.tipo === 'zona')
+    .map((z) => ({ id: z.id, nombre: z.nombre, tipo: 'zona', mesas: mesas.filter((m) => zonaIdDe(plano, m) === z.id).length }))
+  const partes = plano.pisos
+    .filter((p) => p.parte)
+    .map((p) => ({ id: p.id, nombre: p.nombre, tipo: 'parte', mesas: mesas.filter((m) => m.piso === p.id).length }))
+  return [...zonas, ...partes]
+}
+
+/** El id de la zona (o parte aparte) donde está una mesa, para buscar sus fotos. */
+export function zonaIdDe(plano, mesa) {
+  if (!mesa) return null
+  const c = caja(mesa)
+  const cx = c.x + c.w / 2
+  const cy = c.y + c.h / 2
+  const zona = plano.piezas.find(
+    (z) => z.tipo === 'zona' && z.piso === mesa.piso && cx >= z.x && cx <= z.x + z.w && cy >= z.y && cy <= z.y + z.h,
+  )
+  if (zona) return zona.id
+  return plano.pisos.find((p) => p.id === mesa.piso && p.parte)?.id ?? null
+}
 
 /** Capacidad por defecto de unas mesas juntas: la suma. */
 export function capDeJunta(plano, ids) {
@@ -383,10 +437,11 @@ function validarCap(cap, tipo) {
   return { min, normal, max: max === normal ? null : max }
 }
 
-function validarPieza(raw, pisos, { ancho, alto }) {
+function validarPieza(raw, pisos, dimsDe) {
   if (!raw || typeof raw !== 'object' || !TIPOS.has(raw.tipo)) return null
   const def = CATALOGO[raw.tipo]
   const piso = pisos.has(raw.piso) ? raw.piso : [...pisos][0]
+  const { ancho, alto } = dimsDe(piso)
   const maxLado = Math.max(ancho, alto)
   const w = entero(raw.w, 1, Math.min(def.max, maxLado), def.w)
   const h = def.alto ? def.alto : def.cuadrada ? w : entero(raw.h, 1, Math.min(def.libre ? def.max : def.max, maxLado), def.h)
@@ -422,19 +477,41 @@ export function validarPlano(raw) {
   const lados = FORMAS[tipoForma].lados
   const forma = { tipo: tipoForma, lado: lados.includes(raw.forma?.lado) ? raw.forma.lado : lados[0] ?? null }
 
-  const pisosRaw = Array.isArray(raw.pisos) && raw.pisos.length ? raw.pisos.slice(0, LIMITES.pisos) : [{ id: 'p0' }]
-  const pisos = pisosRaw.map((p, i) => ({
+  const lista = Array.isArray(raw.pisos) ? raw.pisos.filter((p) => p && typeof p === 'object') : []
+  const realesRaw = lista.filter((p) => !p.parte).slice(0, LIMITES.pisos)
+  const partesRaw = lista.filter((p) => p.parte).slice(0, LIMITES.partes)
+  const pisos = (realesRaw.length ? realesRaw : [{ id: 'p0' }]).map((p, i) => ({
     id: textoLimpio(p?.id, 20) || `p${i}`,
     nombre: textoLimpio(p?.nombre, LIMITES.nombrePiso) || NOMBRES_PISO[i] || `Piso ${i + 1}`,
   }))
+  const usados = new Set(pisos.map((p) => p.id))
+  partesRaw.forEach((p, i) => {
+    let pid = textoLimpio(p.id, 20) || `parte${i}`
+    if (usados.has(pid)) pid = `parte${i}-${usados.size}`
+    usados.add(pid)
+    const tamanoParte = TAMANOS[p.tamano] ? p.tamano : 'pequeno'
+    const tipoParte = FORMAS[p.forma?.tipo] ? p.forma.tipo : 'rect'
+    const ladosParte = FORMAS[tipoParte].lados
+    pisos.push({
+      id: pid,
+      nombre: textoLimpio(p.nombre, LIMITES.nombrePiso) || NOMBRES_PARTE[i] || `Parte ${i + 1}`,
+      parte: true,
+      tamano: tamanoParte,
+      forma: { tipo: tipoParte, lado: ladosParte.includes(p.forma?.lado) ? p.forma.lado : ladosParte[0] ?? null },
+    })
+  })
   const idsPisos = new Set(pisos.map((p) => p.id))
-  const dims = TAMANOS[tamano]
+  /* Cada pieza se recorta al tamaño de SU piso o parte. */
+  const dimsDe = (pid) => {
+    const parte = pisos.find((p) => p.id === pid && p.parte)
+    return TAMANOS[parte ? parte.tamano : tamano]
+  }
 
   const vistos = new Set()
   const piezas = []
   let mesas = 0
   for (const r of raw.piezas.slice(0, LIMITES.piezas * 2)) {
-    const p = validarPieza(r, idsPisos, dims)
+    const p = validarPieza(r, idsPisos, dimsDe)
     if (!p || vistos.has(p.id)) continue
     if (esMesa(p) && ++mesas > LIMITES.mesas) continue
     vistos.add(p.id)
