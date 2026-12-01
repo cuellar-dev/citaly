@@ -13,6 +13,7 @@ import './miLocal.css'
 
 function estadoDe(local) {
   if (local.estado === 'revision') return { texto: 'En revisión', tono: 'amarillo' }
+  if (local.estado === 'rechazado') return { texto: 'Hay que cambiar algo', tono: 'rojo' }
   if (!local.completado) return { texto: 'Falta completar', tono: 'amarillo' }
   if (local.oculto) return { texto: 'Oculto', tono: 'gris' }
   return { texto: 'En Citaly', tono: 'verde' }

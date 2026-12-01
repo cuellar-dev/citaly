@@ -32,8 +32,12 @@ export const cerrarPanel = () => pedir('/api/admin/salir', { metodo: 'POST', cue
 
 export const colaRevision = () => pedir('/api/admin/locales/revision')
 export const aprobarLocal = (id) => pedir(`/api/admin/locales/${encodeURIComponent(id)}/aprobar`, { metodo: 'PATCH', cuerpo: {} })
-export const rechazarLocal = (id, motivo) =>
-  pedir(`/api/admin/locales/${encodeURIComponent(id)}/rechazar`, { metodo: 'PATCH', cuerpo: { motivo } })
+/** Pedir cambios: un mensaje y/o los datos señalados [{ campo, etiqueta, valor, nota }]. */
+export const rechazarLocal = (id, motivo, senalados) =>
+  pedir(`/api/admin/locales/${encodeURIComponent(id)}/rechazar`, { metodo: 'PATCH', cuerpo: { motivo, senalados } })
+
+/** Todo lo que hay de un local y de su gente, para revisarlo. */
+export const detalleLocal = (id) => pedir(`/api/admin/locales/${encodeURIComponent(id)}`)
 
 export const listarEquipo = () => pedir('/api/admin/equipo')
 export const cambiarRol = (email, rol) => pedir('/api/admin/equipo', { metodo: 'POST', cuerpo: { email, rol } })

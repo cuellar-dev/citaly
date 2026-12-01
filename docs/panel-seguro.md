@@ -40,6 +40,27 @@ Recomendado: que la cuenta de superadmin sea una **cuenta de trabajo aparte**, c
 - Si es un **agente** y no tiene códigos, un superadmin lo resetea desde la pestaña Equipo: se cierran sus sesiones y tiene que activarlo otra vez.
 - Si es un **superadmin**, el otro lo resetea en el servidor: `node Database/Scripts/superadmin.js correo --resetear-codigo`.
 
+## Revisar un local (1-12-2026)
+
+**En la cola**, cada tarjeta lleva la portada (si hay fotos), el tipo, la categoría, la provincia, el dueño y cuándo se envió. Si ya se le pidieron cambios antes, sale **«Reenviado»**. Al tocarla se abre la **ficha entera**:
+
+- **El local:** nombre, tipo, categoría (y la que propone si eligió «otra»), **forma legal** (el alta dice que solo la ve quien revisa) y descripción.
+- **Dónde está:** provincia, municipio, calle, entre calles, referencia, dirección completa y punto en el mapa, con enlace a OpenStreetMap.
+- **Contacto del local:** WhatsApp (abre wa.me), fijo, correo y las dos declaraciones (es el dueño y acepta las normas).
+- **Fotos:** se tocan para verlas en grande. Antes de aprobarlo casi nunca hay, porque se suben al completar la ficha.
+- **Lo que ya completó:** horario, intervalo, servicios con precio y duración, comodidades y plano de sala.
+- **Otros datos de la ficha:** cualquier campo que no tenga sitio arriba, para que no se escape nada.
+- **El dueño y los encargados:** foto, correo (y si está confirmado), teléfono, si entra con contraseña o con Google, cuándo creó la cuenta, su última actividad, sus citas como cliente (y cuántas canceló) y sus otros locales.
+- **Historial:** lo que el equipo ya hizo con este local, con lo señalado cada vez.
+
+El agente ve el correo y el teléfono de las cuentas a medias; el superadmin, enteros.
+
+**Señalar.** Cada dato y cada foto tienen una bandera. Al tocarla se pone en rojo y se puede añadir una nota («Pon el nombre del cartel»). La barra de abajo cuenta lo señalado. Con algo señalado no se puede aprobar: se pide cambios o se quitan las marcas. «Pedir cambios» enseña el resumen y deja añadir un mensaje, que es opcional si hay datos señalados.
+
+**El dueño**, en Mi Negocio, ve «Hay que cambiar algo»: el motivo y cada dato señalado con su nota. Los textos (nombre, descripción, calle, entre calles, referencia, WhatsApp, fijo, correo y forma legal) se **corrigen ahí mismo**; las fotos y el resto, en la ficha del local. Con «Corregido: enviar de nuevo» el local vuelve a revisión. El revisor lo ve marcado como «señalado la vez anterior» y con lo que se pidió.
+
+Backend: `GET /api/admin/locales/:id` (la ficha) y `PATCH …/rechazar { motivo?, senalados: [{ campo, etiqueta, valor, nota }] }`, con un máximo de 30 datos, sin HTML y sin repetir campo. Se guarda en `locales.rechazo_senalados` (017) y se borra al aprobar.
+
 ## Qué comprueba el servidor (en cada petición del panel)
 
 `Middlewares/admin.middleware.js` → `requiereAdmin(nivel)`:
@@ -95,7 +116,7 @@ Las rutas viejas `/api/local/revision`, `/:id/aprobar` y `/:id/rechazar` pasan p
 
 ## Pruebas
 
-- **Backend:** `Tests/panelSeguro.test.js`, 23 pruebas, todas en verde contra PGlite. La suite entera da **136 de 137**. La que falla (`pendientes015`, «pedir el aviso…») viene de antes y no la toca este cambio: compara la fecha en UTC con la hora de Cuba y falla entre las 00:00 y las 05:00 UTC.
+- **Backend:** `Tests/panelSeguro.test.js`, 26 pruebas (23 + 3 de la ficha y los señalados), todas en verde contra PGlite. La suite entera da **136 de 137**. La que falla (`pendientes015`, «pedir el aviso…») viene de antes y no la toca este cambio: compara la fecha en UTC con la hora de Cuba y falla entre las 00:00 y las 05:00 UTC.
 - **Front:** lint y Vitest en verde (69 de 69).
 - **Navegador**, en local y a 390 px: activar con QR y códigos de respaldo; panel abierto; pedir cambios y aprobar (avisos al dueño y auditoría comprobados en la base); añadir agente; fila del Perfil; entrar con contraseña + código malo y luego bueno; cerrar el panel y volver a abrirlo; Registro.
 

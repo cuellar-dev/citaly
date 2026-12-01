@@ -774,3 +774,82 @@
     border-color: rgb(var(--tinte) / calc(0.28 * var(--tinte-fuerza)));
   }
 }
+
+/* 017: el equipo pidió cambios. */
+.mis-locales-estado--rojo::before {
+  background: #ff6b6b;
+}
+
+.mi-local-estado-sello--rojo {
+  background: color-mix(in srgb, #ff6b6b 16%, transparent);
+  color: var(--peligro-texto, #ff6b6b);
+}
+
+.mi-local-senalados {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.mi-local-senalados h3 {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  margin: 0;
+  font-size: 1rem;
+  font-weight: 700;
+  color: var(--peligro-texto, #ff6b6b);
+}
+
+.mi-local-senalados ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.mi-local-senalados li {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 12px 14px;
+  border-radius: 16px;
+  border-left: 3px solid #ff6b6b;
+  background: var(--superficie-alta);
+}
+
+.mi-local-senalado-nota,
+.mi-local-senalado-valor {
+  margin: 0;
+  font-size: 0.9rem;
+  line-height: 1.45;
+  overflow-wrap: anywhere;
+}
+
+.mi-local-senalado-valor {
+  color: var(--fonts-color-primary-weak, #bdbaba);
+}
+
+.mi-local-senalado-foto {
+  width: 120px;
+  height: 120px;
+  border-radius: 12px;
+  object-fit: cover;
+}
+
+.mi-local-error {
+  margin: 0;
+  padding: 10px 12px;
+  border-radius: 12px;
+  background: color-mix(in srgb, #ff6b6b 14%, transparent);
+  color: var(--peligro-texto, #ff6b6b);
+  font-size: 0.9rem;
+}
+
+.mi-local-reenviar {
+  align-self: stretch;
+  justify-content: center;
+  min-height: 48px;
+}

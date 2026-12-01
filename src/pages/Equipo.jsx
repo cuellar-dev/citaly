@@ -1,12 +1,13 @@
 import { useCallback, useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { QRCodeSVG } from 'qrcode.react'
-import { Check, ClipboardList, Copy, KeyRound, Lock, LogOut, RotateCcw, ShieldCheck, Store, UserPlus, Users, X } from 'lucide-react'
+import { Check, ClipboardList, Copy, KeyRound, Lock, LogOut, RotateCcw, ShieldCheck, Store, UserPlus, Users } from 'lucide-react'
 import { PaginaEsqueleto } from '../components/Esqueletos/Esqueletos.jsx'
+import FichaRevision from '../components/Equipo/FichaRevision.jsx'
+import { getProvincia } from '../data/cuba.js'
 import { hayApi } from '../services/api.js'
 import {
   ETIQUETAS_ACCION,
-  aprobarLocal,
   cambiarRol,
   cerrarPanel,
   colaRevision,
@@ -16,7 +17,6 @@ import {
   leerAuditoria,
   listarEquipo,
   nuevosCodigosRespaldo,
-  rechazarLocal,
   resetearCodigo,
   secretoLegible,
   verificarCodigo,
@@ -259,80 +259,41 @@ function PedirCodigo({ onListo }) {
 
 /* ---------- Panel: revisión de locales ---------- */
 
-function TarjetaRevision({ local, onHecho, llamar }) {
-  const [rechazando, setRechazando] = useState(false)
-  const [motivo, setMotivo] = useState('')
-  const [error, setError] = useState('')
-  const [enviando, setEnviando] = useState(false)
-
-  const accion = async (fn) => {
-    setError('')
-    setEnviando(true)
-    try {
-      await llamar(fn)
-      onHecho(local.id)
-    } catch (err) {
-      setError(err?.message || 'No se pudo completar.')
-    } finally {
-      setEnviando(false)
-    }
-  }
-
+function TarjetaRevision({ local, onAbrir }) {
+  const tipo = local.tipo === 'mesa' ? 'Mesas' : local.tipo === 'suscripcion' ? 'Mensual' : 'Citas'
   return (
-    <li className="equipo-tarjeta">
-      <div className="equipo-tarjeta-cabeza">
-        <h3>{local.nombre}</h3>
-        <span className="equipo-pastilla">{local.tipo === 'mesa' ? 'Mesas' : local.tipo === 'suscripcion' ? 'Mensual' : 'Citas'}</span>
-      </div>
-      <p className="equipo-tarjeta-datos">
-        {[local.categoria_nombre, local.provincia, local.direccion].filter(Boolean).join(' · ')}
-      </p>
-      {local.descripcion && <p className="equipo-tarjeta-texto">{local.descripcion}</p>}
-      <p className="equipo-tarjeta-datos">
-        Dueño: {local.dueno_nombre ?? '—'} {local.dueno_email && `(${local.dueno_email})`} · enviado {fechaHora(local.actualizado_en ?? local.creado_en)}
-      </p>
-      {local.motivo_rechazo && <p className="equipo-tarjeta-antes">La vez anterior: «{local.motivo_rechazo}»</p>}
-      {local.es_mio ? (
-        <p className="equipo-nota">Es un local tuyo: lo tiene que revisar otra persona del equipo.</p>
-      ) : rechazando ? (
-        <form
-          className="equipo-rechazo"
-          onSubmit={(e) => {
-            e.preventDefault()
-            accion(() => rechazarLocal(local.id, motivo.trim()))
-          }}
-        >
-          <label className="equipo-campo">
-            <span>Qué tiene que cambiar (lo leerá el dueño)</span>
-            <textarea
-              className="equipo-input"
-              rows={3}
-              maxLength={500}
-              autoFocus
-              value={motivo}
-              onChange={(e) => setMotivo(e.target.value)}
-            />
-          </label>
-          <div className="equipo-acciones">
-            <button type="button" className="equipo-boton equipo-boton--suave" onClick={() => setRechazando(false)} disabled={enviando}>
-              Volver
-            </button>
-            <button type="submit" className="equipo-boton equipo-boton--peligro" disabled={enviando || motivo.trim().length < 5}>
-              Mandar al dueño
-            </button>
-          </div>
-        </form>
-      ) : (
-        <div className="equipo-acciones">
-          <button type="button" className="equipo-boton equipo-boton--suave" onClick={() => setRechazando(true)} disabled={enviando}>
-            <X size={16} aria-hidden="true" /> Pedir cambios
-          </button>
-          <button type="button" className="equipo-boton" onClick={() => accion(() => aprobarLocal(local.id))} disabled={enviando}>
-            <Check size={16} aria-hidden="true" /> Aprobar
-          </button>
-        </div>
-      )}
-      {error && <p className="equipo-error" role="alert">{error}</p>}
+    <li>
+      <button type="button" className="equipo-tarjeta equipo-tarjeta--boton" onClick={() => onAbrir(local.id)}>
+        {local.portada ? (
+          <img className="equipo-tarjeta-portada" src={local.portada} alt="" loading="lazy" />
+        ) : (
+          <span className="equipo-tarjeta-portada equipo-tarjeta-portada--vacia" aria-hidden="true">
+            <Store size={22} />
+          </span>
+        )}
+        <span className="equipo-tarjeta-cuerpo">
+          <span className="equipo-tarjeta-cabeza">
+            <span className="equipo-tarjeta-nombre">{local.nombre}</span>
+            <span className="equipo-pastilla">{tipo}</span>
+          </span>
+          <span className="equipo-tarjeta-datos">
+            {[local.categoria_nombre, getProvincia(local.provincia)?.nombre ?? local.provincia].filter(Boolean).join(' · ')}
+          </span>
+          <span className="equipo-tarjeta-datos">
+            {local.dueno_nombre ?? '—'} · enviado {fechaHora(local.actualizado_en ?? local.creado_en)}
+          </span>
+          {(local.veces_rechazado > 0 || local.es_mio) && (
+            <span className="equipo-tarjeta-marcas">
+              {local.veces_rechazado > 0 && (
+                <span className="equipo-pastilla equipo-pastilla--aviso">
+                  Reenviado · {local.veces_rechazado === 1 ? '1 vez con cambios' : `${local.veces_rechazado} veces con cambios`}
+                </span>
+              )}
+              {local.es_mio && <span className="equipo-pastilla">Tuyo</span>}
+            </span>
+          )}
+        </span>
+      </button>
     </li>
   )
 }
@@ -340,6 +301,7 @@ function TarjetaRevision({ local, onHecho, llamar }) {
 function Revision({ llamar }) {
   const [locales, setLocales] = useState(null)
   const [error, setError] = useState('')
+  const [abierto, setAbierto] = useState(null)
 
   useEffect(() => {
     let vivo = true
@@ -351,15 +313,43 @@ function Revision({ llamar }) {
     }
   }, [llamar])
 
+  if (abierto) {
+    return (
+      <FichaRevision
+        key={abierto}
+        localId={abierto}
+        llamar={llamar}
+        onVolver={() => setAbierto(null)}
+        onHecho={(id) => {
+          setLocales((ls) => (ls ?? []).filter((x) => x.id !== id))
+          setAbierto(null)
+          window.scrollTo({ top: 0 })
+        }}
+      />
+    )
+  }
   if (error) return <p className="equipo-error" role="alert">{error}</p>
   if (!locales) return <p className="equipo-nota" role="status">Cargando la cola…</p>
   if (!locales.length) return <p className="equipo-vacio">No hay locales esperando revisión. Todo al día.</p>
   return (
-    <ul className="equipo-lista">
-      {locales.map((l) => (
-        <TarjetaRevision key={l.id} local={l} llamar={llamar} onHecho={(id) => setLocales((ls) => ls.filter((x) => x.id !== id))} />
-      ))}
-    </ul>
+    <div className="equipo-seccion">
+      <p className="equipo-nota">
+        {locales.length} {locales.length === 1 ? 'local espera' : 'locales esperan'} revisión, del más antiguo al más nuevo.
+        Ábrelo para ver todo lo que envió.
+      </p>
+      <ul className="equipo-lista">
+        {locales.map((l) => (
+          <TarjetaRevision
+            key={l.id}
+            local={l}
+            onAbrir={(id) => {
+              setAbierto(id)
+              window.scrollTo({ top: 0 })
+            }}
+          />
+        ))}
+      </ul>
+    </div>
   )
 }
 

@@ -94,6 +94,8 @@ export function adaptarLocalApi(r) {
     aceptarSolo: Boolean(r.aceptar_solo),
     /* Si el equipo lo rechazó (015): por qué. */
     motivoRechazo: r.motivo_rechazo ?? null,
+    /* 017: los datos concretos que el equipo señaló: [{ campo, etiqueta, valor, nota }]. */
+    rechazoSenalados: Array.isArray(r.rechazo_senalados) ? r.rechazo_senalados : [],
     /* El plano de sala guardado en el servidor (015). Uno viejo en la ficha
        solo vale si aún no hay otro. */
     plano: r.plano ?? ficha.plano ?? undefined,

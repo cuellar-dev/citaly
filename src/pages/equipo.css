@@ -471,3 +471,75 @@
     transform: none;
   }
 }
+
+/* Tarjeta de la cola: toda la tarjeta abre la ficha de revisión. */
+.equipo-tarjeta--boton {
+  box-sizing: border-box;
+  width: 100%;
+  flex-direction: row;
+  align-items: flex-start;
+  gap: 12px;
+  border: 0;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  transition: transform 0.14s var(--ease-out, ease-out);
+}
+
+.equipo-tarjeta--boton:active {
+  transform: scale(0.985);
+}
+
+.equipo-tarjeta--boton:focus-visible {
+  outline: 2px solid var(--primary-color, #00c2ad);
+  outline-offset: 2px;
+}
+
+.equipo-tarjeta-portada {
+  flex-shrink: 0;
+  width: 64px;
+  height: 64px;
+  border-radius: 14px;
+  object-fit: cover;
+}
+
+.equipo-tarjeta-portada--vacia {
+  display: grid;
+  place-items: center;
+  background: rgb(var(--tinte) / calc(0.08 * var(--tinte-fuerza)));
+  color: var(--fonts-color-primary-weak, #bdbaba);
+}
+
+.equipo-tarjeta-cuerpo {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  flex: 1;
+  min-width: 0;
+}
+
+.equipo-tarjeta-nombre {
+  min-width: 0;
+  font-size: 1.02rem;
+  font-weight: 700;
+  overflow-wrap: anywhere;
+}
+
+.equipo-tarjeta-marcas {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 2px;
+}
+
+.equipo-pastilla--aviso {
+  background: color-mix(in srgb, #f5b942 20%, transparent);
+  color: #f5b942;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .equipo-tarjeta--boton:active {
+    transform: none;
+  }
+}

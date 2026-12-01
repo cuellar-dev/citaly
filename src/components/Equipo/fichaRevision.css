@@ -1,0 +1,326 @@
+/* Ficha de revisión del panel del equipo. Usa los tokens y botones de
+   pages/equipo.css; aquí solo lo propio: datos con bandera, fotos y la barra. */
+
+.ficha {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  /* Hueco para que la barra fija no tape lo último. */
+  padding-bottom: 120px;
+}
+
+.ficha-cabecera h2 {
+  margin: 0 0 4px;
+  font-size: 1.35rem;
+  font-weight: 700;
+  overflow-wrap: anywhere;
+}
+
+.ficha-anterior {
+  padding: 12px 14px;
+  border-radius: 14px;
+  background: color-mix(in srgb, #f5b942 14%, transparent);
+  font-size: 0.88rem;
+  line-height: 1.45;
+}
+
+.ficha-anterior p,
+.ficha-anterior ul {
+  margin: 4px 0 0;
+}
+
+.ficha-anterior ul {
+  padding-left: 18px;
+}
+
+.ficha-bloque {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.ficha-bloque h3 {
+  margin: 0;
+  padding-left: 2px;
+  font-size: 0.98rem;
+  font-weight: 700;
+}
+
+.ficha-lista {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  border-radius: 18px;
+  background: var(--superficie-alta);
+  overflow: hidden;
+}
+
+.ficha-dato {
+  padding: 10px 10px 10px 16px;
+  transition: background-color 0.2s var(--ease-out, ease-out);
+}
+
+.ficha-dato + .ficha-dato {
+  border-top: 1px solid rgb(var(--tinte) / calc(0.06 * var(--tinte-fuerza)));
+}
+
+.ficha-dato--senalado {
+  background: color-mix(in srgb, #ff6b6b 12%, transparent);
+}
+
+.ficha-dato-fila {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.ficha-dato-textos {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  flex: 1;
+  min-width: 0;
+}
+
+.ficha-dato-etiqueta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--fonts-color-primary-weak, #bdbaba);
+}
+
+.ficha-dato-antes {
+  padding: 1px 7px;
+  border-radius: 999px;
+  background: color-mix(in srgb, #f5b942 20%, transparent);
+  color: #f5b942;
+  font-size: 11px;
+  font-weight: 700;
+}
+
+.ficha-dato-valor {
+  font-size: 0.95rem;
+  line-height: 1.4;
+  overflow-wrap: anywhere;
+}
+
+.ficha-dato-valor a {
+  color: var(--primary-texto, #00c2ad);
+}
+
+.ficha-dato-valor--vacio {
+  font-style: italic;
+  color: var(--fonts-color-primary-weak, #bdbaba);
+}
+
+.ficha-senalar {
+  flex-shrink: 0;
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  border: 0;
+  border-radius: 12px;
+  background: rgb(var(--tinte) / calc(0.06 * var(--tinte-fuerza)));
+  color: var(--fonts-color-primary-weak, #bdbaba);
+  cursor: pointer;
+  transition: background-color 0.2s var(--ease-out, ease-out), color 0.2s var(--ease-out, ease-out), transform 0.14s var(--ease-out, ease-out);
+}
+
+.ficha-senalar:active {
+  transform: scale(0.94);
+}
+
+.ficha-senalar[aria-pressed='true'] {
+  background: #ff6b6b;
+  color: #121413;
+}
+
+.ficha-senalar:focus-visible {
+  outline: 2px solid var(--primary-color, #00c2ad);
+  outline-offset: 2px;
+}
+
+.ficha-nota {
+  margin-top: 8px;
+  min-height: 42px;
+  font-size: 15px;
+}
+
+.ficha-fotos {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.ficha-fotos li {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.ficha-foto {
+  padding: 0;
+  border: 0;
+  border-radius: 14px;
+  overflow: hidden;
+  aspect-ratio: 1;
+  background: var(--superficie-alta);
+  cursor: zoom-in;
+}
+
+.ficha-foto img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+.ficha-foto--senalada .ficha-foto {
+  outline: 3px solid #ff6b6b;
+  outline-offset: -3px;
+}
+
+.ficha-senalar--foto {
+  position: absolute;
+  top: 6px;
+  right: 6px;
+  width: 36px;
+  height: 36px;
+  background: rgb(18 20 19 / 0.7);
+  color: #f0f0f0;
+}
+
+.ficha-fotos .ficha-dato-antes {
+  position: absolute;
+  top: 10px;
+  left: 8px;
+}
+
+.ficha-persona {
+  display: flex;
+  gap: 14px;
+  padding: 14px 16px;
+  border-radius: 18px;
+  background: var(--superficie-alta);
+}
+
+.ficha-persona-foto {
+  flex-shrink: 0;
+  width: 48px;
+  height: 48px;
+  border-radius: 50%;
+  object-fit: cover;
+}
+
+.ficha-persona-foto--vacia {
+  display: grid;
+  place-items: center;
+  background: rgb(var(--tinte) / calc(0.1 * var(--tinte-fuerza)));
+  font-weight: 700;
+}
+
+.ficha-persona-datos {
+  margin: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-width: 0;
+}
+
+.ficha-persona-datos dt {
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--fonts-color-primary-weak, #bdbaba);
+}
+
+.ficha-persona-datos dd {
+  margin: 0;
+  font-size: 0.92rem;
+  overflow-wrap: anywhere;
+}
+
+/* La barra de aprobar / pedir cambios: siempre a mano, encima de la navbar. */
+.ficha-barra {
+  position: sticky;
+  bottom: calc(76px + env(safe-area-inset-bottom, 0px));
+  z-index: 5;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 12px 14px;
+  border-radius: 18px;
+  background: var(--background-color-secondary, #1e2221);
+  box-shadow: 0 -6px 24px rgb(0 0 0 / 0.35);
+}
+
+.ficha-barra-cuenta {
+  font-size: 0.85rem;
+  font-weight: 700;
+  color: var(--fonts-color-primary-weak, #bdbaba);
+}
+
+.ficha-pedir {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.ficha-pedir-lista {
+  margin: 0;
+  padding-left: 18px;
+  font-size: 0.9rem;
+  line-height: 1.45;
+  max-height: 30vh;
+  overflow-y: auto;
+}
+
+.ficha-visor {
+  position: fixed;
+  inset: 0;
+  z-index: 50;
+  display: grid;
+  place-items: center;
+  padding: 16px;
+  background: rgb(0 0 0 / 0.88);
+  cursor: zoom-out;
+}
+
+.ficha-visor img {
+  max-width: 100%;
+  max-height: 100%;
+  border-radius: 12px;
+}
+
+.ficha-visor-cerrar {
+  position: absolute;
+  top: 14px;
+  right: 14px;
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border: 0;
+  border-radius: 50%;
+  background: rgb(255 255 255 / 0.14);
+  color: #fff;
+  cursor: pointer;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ficha-dato,
+  .ficha-senalar {
+    transition-duration: 0.01ms;
+  }
+
+  .ficha-senalar:active {
+    transform: none;
+  }
+}

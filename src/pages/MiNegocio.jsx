@@ -16,6 +16,7 @@ import SwitchEjemplo from '../components/Negocio/SwitchEjemplo.jsx'
 import { EJEMPLOS, guardarEjemplo, leerEjemplo } from '../data/ejemplosNegocio.js'
 import NegocioSuscripcion from '../components/Negocio/Suscripcion/NegocioSuscripcion.jsx'
 import EstadoAprobado from '../components/Negocio/MiLocal/EstadoAprobado.jsx'
+import EstadoRechazado from '../components/Negocio/MiLocal/EstadoRechazado.jsx'
 import EstadoRevision from '../components/Negocio/MiLocal/EstadoRevision.jsx'
 import SelectorMisLocales from '../components/Negocio/MiLocal/SelectorMisLocales.jsx'
 import SinLocal from '../components/Negocio/MiLocal/SinLocal.jsx'
@@ -1020,6 +1021,17 @@ function MiNegocio() {
       <section className="negocio" aria-label="Mi Negocio">
         {cabeceraExtra}
         <EstadoRevision key={propio.id} local={propio} onCambio={cambioDeEstado} />
+        {selectorLocales}
+      </section>
+    )
+  }
+
+  /* El equipo pidió cambios: qué y dónde corregirlo (017). */
+  if (propio && propio.estado === 'rechazado') {
+    return (
+      <section className="negocio" aria-label="Mi Negocio">
+        {cabeceraExtra}
+        <EstadoRechazado key={propio.id} local={propio} onCambio={cambioDeEstado} />
         {selectorLocales}
       </section>
     )
