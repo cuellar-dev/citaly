@@ -124,7 +124,7 @@ function HeroNosotros({ ligero = false, onCambiarModo }) {
           .fromTo(
             parte(svg, 'torso'),
             { scaleY: 1, scaleX: 1 },
-            { scaleY: 0.9, scaleX: 1.05, svgOrigin: '200 330', duration: 0.1, ease: 'power2.out', yoyo: true, repeat: 1 },
+            { scaleY: 0.9, scaleX: 1.05, svgOrigin: '200 320', duration: 0.1, ease: 'power2.out', yoyo: true, repeat: 1 },
             2.12,
           )
           .add(() => ocioso.play(), 2.6)

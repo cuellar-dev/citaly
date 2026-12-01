@@ -29,7 +29,7 @@ function CierreNosotros() {
           { y: 10, x: -6, autoAlpha: 0 },
           { y: -26, x: 8, autoAlpha: 1, duration: 1.3, ease: 'sine.out', stagger: 0.45, yoyo: false },
         ).to(zz, { autoAlpha: 0, duration: 0.4, stagger: 0.45 }, 0.9)
-        const respira = gsap.to(parte(svg, 'torso'), { scaleY: 1.03, scaleX: 0.985, svgOrigin: '200 330', duration: 1.6, ease: 'sine.inOut', yoyo: true, repeat: -1 })
+        const respira = gsap.to(parte(svg, 'torso'), { scaleY: 1.03, scaleX: 0.985, svgOrigin: '200 320', duration: 1.6, ease: 'sine.inOut', yoyo: true, repeat: -1 })
 
         /* Despertar: ojo abierto, se estira, aletea dos veces y salta. */
         const aleteo = aletear(svg, { veces: 1, medio: 0.1 })
@@ -50,7 +50,7 @@ function CierreNosotros() {
           .to(parte(svg, 'zz'), { autoAlpha: 0, duration: 0.15 }, 0)
           .to(parte(svg, 'ojo-cerrado'), { autoAlpha: 0, duration: 0.05 }, 0.12)
           .to(parte(svg, 'ojo'), { autoAlpha: 1, duration: 0.05 }, 0.12)
-          .to(parte(svg, 'torso'), { scaleY: 1.08, scaleX: 0.95, svgOrigin: '200 330', duration: 0.18, ease: 'power2.out' }, 0.15)
+          .to(parte(svg, 'torso'), { scaleY: 1.08, scaleX: 0.95, svgOrigin: '200 320', duration: 0.18, ease: 'power2.out' }, 0.15)
           .add(modoVuelo(svg, true, 0.15), 0.3)
           .add(() => aleteo.restart(), 0.3)
           .to(talyRef.current, { y: -70, duration: 0.32, ease: 'power2.out' }, 0.3)

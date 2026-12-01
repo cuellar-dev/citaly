@@ -66,7 +66,7 @@
       50%           { transform: scale(1, 1); }
     }
 
-    .cabeza { transform-origin: 200px 170px; animation: cabeza 4s ease-in-out infinite; }
+    .cabeza { transform-origin: 200px 216.7px; animation: cabeza 4s ease-in-out infinite; }
     @keyframes cabeza {
       0%, 10%, 100% { transform: rotate(0deg); }
       20%, 42%      { transform: rotate(-6deg) translateY(-2px); }
@@ -74,7 +74,7 @@
       70%           { transform: rotate(0deg); }
     }
 
-    .copete { transform-origin: 186px 92px; animation: copete 4s ease-in-out infinite; }
+    .copete { transform-origin: 186.9px 146.6px; animation: copete 4s ease-in-out infinite; }
     @keyframes copete {
       0%, 20%, 100% { transform: rotate(0deg) translateY(0); }
       24%           { transform: rotate(-10deg) translateY(-9px); }
@@ -124,8 +124,8 @@
       <feDisplacementMap in="SourceGraphic" in2="ruido" scale="5" xChannelSelector="R" yChannelSelector="G"/>
     </filter>
 
-    <path id="cuerpo" d="M175 85 C215 68 246 94 249 134 C252 166 286 186 304 226 C324 278 286 328 200 330 C114 334 78 282 98 226 C116 180 150 162 152 126 C152 106 160 92 175 85 Z"/>
-    <path id="ala" d="M134 204 C166 182 218 198 236 240 C220 284 160 290 128 256 C118 238 120 218 134 204 Z"/>
+    <path id="cuerpo" d="M176.5 140 C214.1 124 243.2 148.4 246 186 C246.6 214.2 268.3 224.5 279 249.2 C294.2 284.6 265.3 318.6 200 320 C134.7 325.4 107.3 287.3 122.5 249.2 C130.9 221.9 154.4 211.3 154.9 178.5 C154.9 159.7 162.4 146.6 176.5 140 Z"/>
+    <path id="ala" d="M149.9 234.3 C172.4 222.8 213.7 230.2 227.3 258.8 C215.2 288.7 169.6 292.8 145.3 269.6 C137.7 257.4 139.2 243.8 149.9 234.3 Z"/>
     <!-- el ala que se estira hacia la campana (sale de detrás del cuerpo) -->
     <path id="ala-larga" d="M266 238 C284 214 312 190 340 174 C352 167 364 171 359 183 C350 202 324 224 294 252 Z"/>
     <clipPath id="dentroCuerpo"><use href="#cuerpo"/></clipPath>
@@ -203,7 +203,7 @@
       <g class="cuerpo-taly">
 
         <!-- el ala que toca: va detrás del cuerpo, así su raíz no se ve -->
-        <g class="ala-toca">
+        <g transform="translate(262.3 258.8) scale(1) translate(-282 -240)"><g class="ala-toca">
           <g transform="translate(4 3)">
             <use href="#ala-larga" fill="#2AA795"/>
           </g>
@@ -212,30 +212,30 @@
             <path d="M298 240 C314 226 330 212 348 198"/>
           </g>
           <use href="#ala-larga" stroke="#0E2E2A" stroke-width="4.5"/>
-        </g>
+        </g></g>
 
         <!-- patas -->
         <g stroke="#0E2E2A" stroke-width="13">
-          <path d="M180 326 L178 356 M178 356 L160 364 M178 356 L194 365"/>
-          <path d="M226 327 L228 356 M228 356 L210 365 M228 356 L244 364"/>
+          <path d="M184.8 317.3 L183.3 355.3 M183.3 355.3 L169.6 364 M183.3 355.3 L195.4 365"/>
+          <path d="M219.8 318 L221.3 355.3 M221.3 355.3 L207.6 365 M221.3 355.3 L233.4 364"/>
         </g>
         <g stroke="#FFD166" stroke-width="6">
-          <path d="M180 326 L178 356 M178 356 L160 364 M178 356 L194 365"/>
-          <path d="M226 327 L228 356 M228 356 L210 365 M228 356 L244 364"/>
+          <path d="M184.8 317.3 L183.3 355.3 M183.3 355.3 L169.6 364 M183.3 355.3 L195.4 365"/>
+          <path d="M219.8 318 L221.3 355.3 M221.3 355.3 L207.6 365 M221.3 355.3 L233.4 364"/>
         </g>
 
         <!-- relleno del cuerpo, desfasado del contorno como pintado a mano -->
         <g transform="translate(4 3)">
           <use href="#cuerpo" fill="#4FD8C4"/>
           <g clip-path="url(#dentroCuerpo)">
-            <path d="M205 214 C256 210 304 236 296 286 C288 328 236 336 190 326 C232 306 244 256 205 214 Z" fill="#BDF4E8"/>
+            <path d="M203.8 241.1 C242.5 238.3 279 256 272.9 290.1 C266.8 318.6 227.3 328.1 192.4 317.3 C224.3 303.7 233.4 269.6 203.8 241.1 Z" fill="#BDF4E8"/>
             <g stroke="#8FE0D0" stroke-width="4">
-              <path d="M240 250 l9 3 M254 266 l9 2 M232 276 l9 3 M250 289 l9 1 M232 300 l9 2 M262 248 l8 4"/>
+              <path d="M230.4 265.6 L237.2 267.6 M241 276.4 L247.9 277.8 M224.3 283.3 L231.1 285.3 M238 292.1 L244.8 292.8 M224.3 299.6 L231.1 300.9 M247.1 264.2 L253.2 266.9"/>
             </g>
             <g stroke="#2FBDA8" stroke-width="4">
-              <path d="M120 232 l-3 9 M108 255 l-2 9 M118 282 l2 8 M136 304 l4 7"/>
-              <path d="M176 100 l8 3 M194 90 l9 1 M212 94 l8 3 M170 124 l7 -2 M168 148 l4 7 M188 168 l7 3"/>
-              <path d="M268 206 l-4 8 M284 228 l-6 6 M292 252 l-8 4"/>
+              <path d="M139.2 253.3 L137 259.4 M130.1 269 L128.6 275.1 M137.7 287.3 L139.2 292.8 M151.4 302.3 L154.4 307.1"/>
+              <path d="M177.5 154.1 L185 156.9 M194.4 144.7 L202.8 145.6 M211.3 148.4 L218.8 151.3 M171.8 176.6 L178.4 174.7 M170 199.1 L173.9 205.6 M189.4 215.5 L195.6 217.3"/>
+              <path d="M251.7 235.6 L248.6 241.1 M263.8 250.6 L259.3 254.7 M269.9 266.9 L263.8 269.6"/>
             </g>
           </g>
         </g>
@@ -244,39 +244,39 @@
         <g transform="translate(4 3)">
           <use href="#ala" fill="#2AA795"/>
           <g stroke="#4FD8C4" stroke-width="4">
-            <path d="M148 218 C172 208 200 214 216 232"/>
-            <path d="M142 236 C168 228 194 234 214 248"/>
-            <path d="M144 254 C166 250 188 256 202 266"/>
+            <path d="M160.5 243.8 C178.7 237 200 241.1 212.2 253.3"/>
+            <path d="M155.9 256 C175.7 250.6 195.4 254.7 210.6 264.2"/>
+            <path d="M157.5 268.3 C174.2 265.6 190.9 269.6 201.5 276.4"/>
           </g>
         </g>
         <use href="#ala" stroke="#0E2E2A" stroke-width="4"/>
-        <path d="M160 246 C176 244 192 250 204 260" stroke="#0E2E2A" stroke-width="2.5" stroke-opacity=".5"/>
+        <path d="M169.6 262.8 C181.8 261.5 193.9 265.6 203 272.4" stroke="#0E2E2A" stroke-width="2.5" stroke-opacity=".5"/>
 
         <!-- contorno del cuerpo, repasado dos veces -->
         <use href="#cuerpo" stroke="#0E2E2A" stroke-width="5"/>
-        <g stroke="#0E2E2A" stroke-width="2" stroke-opacity=".45" transform="translate(-2 -2) rotate(.6 200 200)">
+        <g stroke="#0E2E2A" stroke-width="2" stroke-opacity=".45" transform="translate(-2 -2) rotate(.6 200 231.5)">
           <use href="#cuerpo"/>
         </g>
 
         <!-- cabeza: copete, pico y ojo -->
         <g class="cabeza">
           <g class="copete">
-            <path transform="translate(4 3)" d="M168 92 C156 70 160 52 174 42 C178 58 188 62 192 76 C198 62 206 58 214 56 C214 72 204 84 196 92 Z" fill="#FFD166"/>
-            <path d="M168 92 C156 70 160 52 174 42 C178 58 188 62 192 76 C198 62 206 58 214 56 C214 72 204 84 196 92" stroke="#0E2E2A" stroke-width="4"/>
+            <path transform="translate(4 3)" d="M170 146.6 C158.7 125.9 162.4 109 175.6 99.6 C179.3 114.7 188.7 118.4 192.5 131.6 C198.1 118.4 205.6 114.7 213.1 112.8 C213.1 127.8 203.8 139.1 196.2 146.6 Z" fill="#FFD166"/>
+            <path d="M170 146.6 C158.7 125.9 162.4 109 175.6 99.6 C179.3 114.7 188.7 118.4 192.5 131.6 C198.1 118.4 205.6 114.7 213.1 112.8 C213.1 127.8 203.8 139.1 196.2 146.6" stroke="#0E2E2A" stroke-width="4"/>
           </g>
 
-          <path transform="translate(4 3)" d="M246 112 C268 112 290 122 300 134 C282 146 262 150 247 146 Z" fill="#FFD166"/>
-          <path d="M246 112 C268 112 290 122 300 134 C282 146 262 150 247 146" stroke="#0E2E2A" stroke-width="4"/>
-          <path d="M250 134 C266 134 282 134 298 134" stroke="#0E2E2A" stroke-width="3"/>
+          <path transform="translate(4 3)" d="M243.2 165.3 C263.8 165.3 284.5 174.7 293.9 186 C277 197.3 258.2 201 244.1 197.3 Z" fill="#FFD166"/>
+          <path d="M243.2 165.3 C263.8 165.3 284.5 174.7 293.9 186 C277 197.3 258.2 201 244.1 197.3" stroke="#0E2E2A" stroke-width="4"/>
+          <path d="M246.9 186 C262 186 277 186 292 186" stroke="#0E2E2A" stroke-width="3"/>
 
           <!-- ojo: abierto mirando la campana; cerrado y contento en cada toque -->
           <g class="ojo-abierto">
-            <circle cx="224" cy="120" r="12" fill="#F2EBDD" stroke="#0E2E2A" stroke-width="3.5"/>
+            
             <g class="pupila">
-              <circle cx="226" cy="121" r="5.5" fill="#0E2E2A"/>
+              <ellipse cx="224.4" cy="173.8" rx="7.2" ry="16.4" fill="#0E2E2A" stroke="none"/><circle cx="226.7" cy="166" r="3.4" fill="#F2EBDD" stroke="none"/>
             </g>
           </g>
-          <path class="ojo-cerrado" d="M212 124 C217 113 231 113 236 124" stroke="#0E2E2A" stroke-width="4"/>
+          <path class="ojo-cerrado" d="M205.6 179.4 C212.7 163.9 232.4 163.9 239.4 179.4" stroke="#0E2E2A" stroke-width="4"/>
         </g>
       </g>
     </g>

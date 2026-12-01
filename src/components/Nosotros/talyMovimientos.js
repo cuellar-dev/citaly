@@ -5,13 +5,13 @@ import gsap from 'gsap'
 
 /* Puntos de giro en coordenadas del dibujo, para svgOrigin. */
 export const ORIGEN = {
-  hombro: '140 214',
-  hombroTrasero: '166 210',
-  caderaIzq: '178 326',
-  caderaDer: '226 327',
-  cadera: '200 326',
-  ojo: '224 116',
-  centro: '200 210',
+  hombro: '154.4 241.1',
+  hombroTrasero: '174.2 238.3',
+  caderaIzq: '183.3 317.3',
+  caderaDer: '219.8 318',
+  cadera: '200 317.3',
+  ojo: '222.5 169.1',
+  centro: '200 238.3',
 }
 
 const parte = (svg, nombre) => svg.querySelector(`[data-parte="${nombre}"]`)
