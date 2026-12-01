@@ -57,6 +57,12 @@ Tres pestañas:
 - **Equipo** (solo superadmin): añadir un agente por su correo (tiene que tener cuenta), quitarlo, resetear su código. Se ve quién tiene el código activado y su última entrada.
 - **Registro:** la auditoría. El superadmin ve todo; el agente, lo suyo.
 
+**Qué hace cada botón de la pestaña Equipo** (los dos piden confirmar dentro de la propia tarjeta):
+- **Resetear código** (solo si el agente ya lo tiene activado): borra su secreto y sus códigos de respaldo, y **cierra todas sus sesiones** en todos sus dispositivos. Sigue siendo agente. Al volver a entrar, el login ya no le pide código y el panel le pide activarlo otra vez con un QR nuevo. Es para cuando pierde el móvil y los códigos de respaldo. Queda en el registro y avisa a los demás superadmins.
+- **Quitar del equipo**: lo pasa a cliente. Deja de ver el panel al momento, porque el rol se mira en cada petición y se borran sus verificaciones. Su cuenta, sus citas y sus locales siguen igual. Queda en el registro y avisa a los demás superadmins. Para volver a ponerlo, se añade otra vez por su correo.
+
+Arreglo del 1-12: los dos botones usaban `window.confirm`, que en el navegador de la app (y en algunas apps instaladas en el móvil) no enseña nada y responde «no» al instante, así que «Quitar del equipo» parecía no hacer nada. Ahora la confirmación sale dentro de la tarjeta.
+
 Arriba se ve «Abierto hasta las HH:MM» y el botón «Cerrar el panel».
 
 ## 4. Revisar un local

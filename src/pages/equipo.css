@@ -543,3 +543,20 @@
     transform: none;
   }
 }
+
+/* Confirmar quitar o resetear, dentro de la tarjeta del agente. */
+.equipo-confirmar {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 12px;
+  border-radius: 14px;
+  background: color-mix(in srgb, #ff6b6b 10%, transparent);
+}
+
+.equipo-confirmar p {
+  margin: 0;
+  font-size: 0.9rem;
+  line-height: 1.45;
+  overflow-wrap: anywhere;
+}

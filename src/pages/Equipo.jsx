@@ -361,6 +361,8 @@ function GestionEquipo({ llamar }) {
   const [mensaje, setMensaje] = useState('')
   const [error, setError] = useState('')
   const [enviando, setEnviando] = useState(false)
+  /* { id, que: 'resetear' | 'quitar' }: la tarjeta que pide confirmar. */
+  const [confirmando, setConfirmando] = useState(null)
 
   const cargar = useCallback(() => {
     llamar(listarEquipo)
@@ -431,36 +433,59 @@ function GestionEquipo({ llamar }) {
                 {m.dos_pasos ? 'Código activado' : 'Sin código todavía'}
                 {m.ultima_entrada && ` · última vez ${fechaHora(m.ultima_entrada)}`}
               </p>
-              {m.rol === 'agente' && (
-                <div className="equipo-acciones">
-                  {m.dos_pasos && (
+              {m.rol === 'agente' &&
+                (confirmando?.id === m.id ? (
+                  /* Confirmación dentro de la tarjeta: window.confirm no sale en
+                     algunos navegadores de apps ni en la app instalada. */
+                  <div className="equipo-confirmar" role="group" aria-label="Confirmar">
+                    <p>
+                      {confirmando.que === 'resetear'
+                        ? `¿Resetear el código de ${m.email}? Se cierran sus sesiones en todos sus dispositivos y, al volver a entrar, tendrá que activar el código otra vez con un QR nuevo. Sigue siendo agente.`
+                        : `¿Quitar a ${m.email} del equipo? Deja de ver el panel al momento. Su cuenta sigue igual, como cliente o dueño.`}
+                    </p>
+                    <div className="equipo-acciones">
+                      <button type="button" className="equipo-boton equipo-boton--suave" onClick={() => setConfirmando(null)} disabled={enviando}>
+                        No, volver
+                      </button>
+                      <button
+                        type="button"
+                        className="equipo-boton equipo-boton--peligro"
+                        disabled={enviando}
+                        onClick={() =>
+                          accion(
+                            () => (confirmando.que === 'resetear' ? resetearCodigo(m.id) : cambiarRol(m.email, 'cliente')),
+                            confirmando.que === 'resetear'
+                              ? `Código de ${m.email} reseteado. Al entrar activará uno nuevo.`
+                              : `${m.email} ya no es del equipo.`,
+                          ).then(() => setConfirmando(null))
+                        }
+                      >
+                        {enviando ? 'Un momento…' : confirmando.que === 'resetear' ? 'Sí, resetear' : 'Sí, quitar'}
+                      </button>
+                    </div>
+                  </div>
+                ) : (
+                  <div className="equipo-acciones">
+                    {m.dos_pasos && (
+                      <button
+                        type="button"
+                        className="equipo-boton equipo-boton--suave"
+                        disabled={enviando}
+                        onClick={() => setConfirmando({ id: m.id, que: 'resetear' })}
+                      >
+                        <RotateCcw size={16} aria-hidden="true" /> Resetear código
+                      </button>
+                    )}
                     <button
                       type="button"
-                      className="equipo-boton equipo-boton--suave"
+                      className="equipo-boton equipo-boton--peligro"
                       disabled={enviando}
-                      onClick={() => {
-                        if (window.confirm(`¿Resetear el código de ${m.email}? Se cerrarán sus sesiones y tendrá que activarlo de nuevo.`)) {
-                          accion(() => resetearCodigo(m.id), `Código de ${m.email} reseteado.`)
-                        }
-                      }}
+                      onClick={() => setConfirmando({ id: m.id, que: 'quitar' })}
                     >
-                      <RotateCcw size={16} aria-hidden="true" /> Resetear código
+                      Quitar del equipo
                     </button>
-                  )}
-                  <button
-                    type="button"
-                    className="equipo-boton equipo-boton--peligro"
-                    disabled={enviando}
-                    onClick={() => {
-                      if (window.confirm(`¿Quitar a ${m.email} del equipo?`)) {
-                        accion(() => cambiarRol(m.email, 'cliente'), `${m.email} ya no es del equipo.`)
-                      }
-                    }}
-                  >
-                    Quitar del equipo
-                  </button>
-                </div>
-              )}
+                  </div>
+                ))}
             </li>
           ))}
         </ul>
