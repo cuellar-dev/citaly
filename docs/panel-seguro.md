@@ -2,6 +2,49 @@
 
 Documento completo de **todo** lo que se hizo para el panel del equipo: qué es, cómo se entra, qué comprueba el servidor, qué cambia para el dueño, qué rutas y tablas hay, qué archivos se tocaron, cómo probarlo y cómo pasarlo a Neon. Hay una copia idéntica en el backend, en `Doc/PANEL_SEGURO.md`.
 
+## Historial de cambios (del más nuevo al más viejo)
+
+Cada vez que se toca el backend del panel se apunta aquí: fecha, qué cambió, en qué archivos y cómo se comprobó. El detalle de cada cosa está en los apartados de abajo.
+
+### 1-12-2026 · Quitar del equipo y resetear código piden confirmar en la tarjeta
+- **Qué pasaba:** «Quitar del equipo» parecía no hacer nada. Los dos botones usaban `window.confirm`, que en el navegador de la app (y en algunas apps instaladas en el móvil) no enseña nada y responde «no» al instante. La petición ni llegaba al servidor.
+- **Qué se cambió:** la confirmación sale dentro de la tarjeta del agente, con el texto de lo que va a pasar y los botones «No, volver» y «Sí, quitar / Sí, resetear».
+- **Archivos:** front `src/pages/Equipo.jsx` y `src/pages/equipo.css` (commit `85c730d`). El backend no cambió.
+- **Comprobado** en el navegador y en la base. El agente quitado pasa a cliente. El reseteado sigue de agente, sin código, sin secretos y con 0 sesiones. Las dos acciones salen en la auditoría.
+
+### 1-12-2026 · Ficha entera para revisar y datos señalados
+- **Backend:**
+  - `GET /api/admin/locales/:id`: local, ficha del alta, fotos, horario, servicios, comodidades, mesas, miembros con su cuenta, sus otros locales e historial.
+  - `PATCH …/rechazar` acepta `senalados`.
+  - La cola trae `portada` y `veces_rechazado`.
+  - Columna nueva `locales.rechazo_senalados` en la 017. Aprobar la borra.
+  - El aviso al dueño dice cuántos datos se marcaron.
+  - Archivos: `Services/AdminService.js`, `Controller/AdminController.js`, `Routes/AdminRouter.js`, `Models/LocalesModel.js`, `Services/localServices.js`, `Database/Migrations/017PanelSeguro.sql` y `Tests/panelSeguro.test.js` (+3 pruebas). Commit `12c4b5c`.
+- **Front:**
+  - Ficha de revisión con bandera en cada dato y cada foto.
+  - En Mi Negocio, el local rechazado enseña lo marcado y deja corregirlo y reenviarlo. Antes salía como «aprobado sin completar».
+  - Commit `5b68e68`.
+- **Comprobado:** 26 de 26 pruebas del panel. En el navegador: señalar el nombre y una foto, pedir cambios, corregir como dueño, y que vuelva a revisión.
+
+### 30-11-2026 · Panel del equipo con código de seguridad
+- **Backend:**
+  - Plugin `twoFactor` de Better Auth (Google Authenticator).
+  - Rutas `/api/admin`.
+  - Portero `requiereAdmin` (rol, código, 8 horas por sesión, `Origin`).
+  - Auditoría que no se puede borrar.
+  - Script `Database/Scripts/superadmin.js`.
+  - Fuera `PATCH /api/usuarios/:id/admin-role`.
+  - Avisos `local_aprobado` y `seguridad`.
+  - Migración 017. Commit `6a944f4`. PR #5.
+- **Front:**
+  - Paso del código al entrar.
+  - Pantalla `/equipo`.
+  - Fila «Panel del equipo» en el Perfil.
+  - Commit `5014952`.
+- **Comprobado:** 23 de 23 pruebas nuevas. Suite entera 136 de 137 (la que falla viene de antes, ver el apartado 12). Probado de punta a punta en el navegador.
+
+---
+
 ## Dónde está cada cosa
 
 | | Dónde | Commits |
