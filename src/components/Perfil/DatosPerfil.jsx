@@ -9,6 +9,7 @@ import {
   KeyRound,
   LogOut,
   Shield,
+  ShieldCheck,
   Smartphone,
   Store,
   UserRound,
@@ -18,6 +19,7 @@ import { getAllLocales, getLocalById } from '../../services/locales.js'
 import { horarioDeLocal } from '../../utils/fichaLocal.js'
 import Foto from '../Foto/Foto.jsx'
 import { hayApi } from '../../services/api.js'
+import { estadoEquipo } from '../../services/equipo.js'
 import { statsCitasPerfil } from '../../utils/statsCitasPerfil.js'
 import './datosPerfil.css'
 
@@ -201,6 +203,19 @@ function DatosPerfil({ dueno, onSesion }) {
   const [avisos, setAvisos] = useState(leerAvisos)
   const [panel, setPanel] = useState(null)
   const [nFavs, setNFavs] = useState(() => getFavoritos().length)
+  /* 017: si la cuenta es del equipo, la entrada a su panel. */
+  const [equipo, setEquipo] = useState(null)
+
+  useEffect(() => {
+    if (!hayApi) return undefined
+    let vivo = true
+    estadoEquipo()
+      .then((e) => vivo && setEquipo(e))
+      .catch(() => {})
+    return () => {
+      vivo = false
+    }
+  }, [])
 
   useEffect(() => {
     localStorage.setItem(AVISOS_KEY, JSON.stringify(avisos))
@@ -334,19 +349,30 @@ function DatosPerfil({ dueno, onSesion }) {
           <h2 id="perfil-seguridad">Seguridad</h2>
         </header>
         <ul className="perfil-grupo">
+          {equipo?.equipo && (
+            <Fila
+              Icono={ShieldCheck}
+              titulo="Panel del equipo"
+              valor={!equipo.dosPasos ? 'Activa tu código de seguridad' : equipo.verificado ? 'Abierto en este dispositivo' : 'Con código de seguridad'}
+              to="/equipo"
+            />
+          )}
           <Fila Icono={KeyRound} titulo="Cambiar contraseña" valor="Cuando la cuenta esté conectada" />
-          <li>
-            <div className="perfil-fila perfil-fila--quieta">
-              <span className="perfil-fila-icono">
-                <Smartphone size={17} strokeWidth={2.15} aria-hidden="true" />
-              </span>
-              <span className="perfil-fila-textos">
-                <span className="perfil-fila-titulo">Verificación en dos pasos</span>
-                <span className="perfil-fila-valor">Llega más adelante</span>
-              </span>
-              <Switch activo={false} disabled label="Verificación en dos pasos" onChange={() => { }} />
-            </div>
-          </li>
+          {/* El equipo ya tiene su código (fila de arriba). */}
+          {!equipo?.equipo && (
+            <li>
+              <div className="perfil-fila perfil-fila--quieta">
+                <span className="perfil-fila-icono">
+                  <Smartphone size={17} strokeWidth={2.15} aria-hidden="true" />
+                </span>
+                <span className="perfil-fila-textos">
+                  <span className="perfil-fila-titulo">Verificación en dos pasos</span>
+                  <span className="perfil-fila-valor">Llega más adelante</span>
+                </span>
+                <Switch activo={false} disabled label="Verificación en dos pasos" onChange={() => { }} />
+              </div>
+            </li>
+          )}
           <Fila Icono={Shield} titulo="Sesiones activas" valor="Míralas en «Cerrar sesión» → Dispositivos" />
         </ul>
       </section>

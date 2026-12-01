@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { Link, useNavigate, useSearchParams } from 'react-router-dom'
-import { ArrowLeft, Eye, EyeOff, MailCheck } from 'lucide-react'
+import { ArrowLeft, Eye, EyeOff, MailCheck, ShieldCheck } from 'lucide-react'
 import {
   MIN_CLAVE,
   entrarConGoogle,
@@ -12,6 +12,7 @@ import {
   registrarse,
   restablecerContrasena,
   rutaSegura,
+  terminarConCodigo,
 } from '../services/auth.js'
 import talyAMano from '../components/Taly/taly-a-mano.svg'
 import talyPapel from '../components/Taly/taly-papel.svg'
@@ -105,6 +106,10 @@ function Auth() {
      enseñó fue falso (no se creó nada ni se mandó ningún correo). */
   const [miel, setMiel] = useState('')
   const [trampa, setTrampa] = useState(false)
+  /* Cuentas del equipo: tras la contraseña, el código de su app (017). */
+  const [pideCodigo, setPideCodigo] = useState(false)
+  const [codigo, setCodigo] = useState('')
+  const [conRespaldo, setConRespaldo] = useState(false)
 
   /* El error que trae la URL (Google, enlace caducado) se enseña una vez. */
   const errorDeUrl =
@@ -118,6 +123,8 @@ function Auth() {
     setError('')
     setAviso('')
     setHecho(false)
+    setPideCodigo(false)
+    setCodigo('')
     setContrasena('')
     setRepetir('')
     const siguiente = {}
@@ -172,16 +179,39 @@ function Auth() {
         await restablecerContrasena({ token, contrasena })
         setHecho(true)
       } else {
+        let r
         try {
-          await iniciarSesion({ correo, contrasena })
+          r = await iniciarSesion({ correo, contrasena })
         } catch (err) {
           if (err?.code === 'EMAIL_NOT_VERIFIED') {
             setAviso('Te mandamos otra vez el enlace para confirmar tu correo.')
           }
           throw err
         }
+        if (r?.codigo) {
+          setContrasena('')
+          setPideCodigo(true)
+          return
+        }
         navigate(volver, { replace: true })
       }
+    })
+  }
+
+  const enviarCodigo = (e) => {
+    e.preventDefault()
+    conEnvio(async () => {
+      try {
+        await terminarConCodigo({ codigo, respaldo: conRespaldo })
+      } catch (err) {
+        /* La espera del código caducó: vuelta a la contraseña. */
+        if (err?.code === 'INVALID_TWO_FACTOR_COOKIE' || err?.code === 'TOO_MANY_ATTEMPTS_REQUEST_NEW_CODE') {
+          setPideCodigo(false)
+          setCodigo('')
+        }
+        throw err
+      }
+      navigate(volver, { replace: true })
     })
   }
 
@@ -203,7 +233,52 @@ function Auth() {
   /* ---------- Pantallas sin formulario ---------- */
 
   let cuerpo
-  if (modo === 'verificado' && !errorUrl) {
+  if (pideCodigo && modo === 'login') {
+    cuerpo = (
+      <form className="auth-form auth-codigo" onSubmit={enviarCodigo} noValidate>
+        <p className="auth-codigo-icono" aria-hidden="true">
+          <ShieldCheck size={28} strokeWidth={2} />
+        </p>
+        <p className="auth-lead">
+          {conRespaldo
+            ? 'Escribe uno de los códigos de respaldo que guardaste. Cada uno vale una sola vez.'
+            : 'Abre Google Authenticator (o tu app de códigos) y escribe el código de 6 números de Citaly.'}
+        </p>
+        <label className="auth-campo">
+          <span>{conRespaldo ? 'Código de respaldo' : 'Código de la app'}</span>
+          <input
+            className="auth-input auth-input--codigo"
+            name="codigo"
+            autoComplete="one-time-code"
+            inputMode={conRespaldo ? 'text' : 'numeric'}
+            maxLength={conRespaldo ? 24 : 6}
+            autoFocus
+            value={codigo}
+            onChange={(e) => setCodigo(conRespaldo ? e.target.value : e.target.value.replace(/\D/g, ''))}
+          />
+        </label>
+        {mensajeError && (
+          <p className="auth-error" role="alert">
+            {mensajeError}
+          </p>
+        )}
+        <button type="submit" className="auth-enviar" disabled={enviando || (!conRespaldo && codigo.length !== 6)}>
+          {enviando ? 'Un momento…' : 'Entrar'}
+        </button>
+        <button
+          type="button"
+          className="auth-enlace"
+          onClick={() => {
+            setConRespaldo((v) => !v)
+            setCodigo('')
+            setError('')
+          }}
+        >
+          {conRespaldo ? 'Usar el código de la app' : 'No tengo el móvil: usar un código de respaldo'}
+        </button>
+      </form>
+    )
+  } else if (modo === 'verificado' && !errorUrl) {
     cuerpo = (
       <div className="auth-final">
         <MailCheck size={40} strokeWidth={1.8} aria-hidden="true" />
@@ -282,7 +357,7 @@ function Auth() {
     )
   }
 
-  const conGoogleVisible = modo === 'login' || modo === 'registro'
+  const conGoogleVisible = (modo === 'login' && !pideCodigo) || modo === 'registro'
 
   return (
     <section className="auth" aria-label={TITULOS[modo]}>
@@ -309,7 +384,7 @@ function Auth() {
 
       <div className="auth-cuerpo">
         <Logotipo className="auth-marca" />
-        <h1 className="auth-titulo">{TITULOS[modo]}</h1>
+        <h1 className="auth-titulo">{pideCodigo && modo === 'login' ? 'Tu código de seguridad' : TITULOS[modo]}</h1>
         {modo === 'recuperar' && !hecho && (
           <p className="auth-lead">Pon el correo de tu cuenta y te mandamos un enlace para elegir una contraseña nueva.</p>
         )}

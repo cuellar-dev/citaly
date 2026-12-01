@@ -17,6 +17,7 @@ import {
   Descubre,
   DetalleLocal,
   EditorPlano,
+  Equipo,
   Favoritos,
   Legal,
   MiNegocio,
@@ -132,6 +133,8 @@ function App() {
           <Route path="negocio" element={<RequiereSesion sinSesion={<NegocioSinSesion />}><MiNegocio /></RequiereSesion>} />
           <Route path="negocio/compartir" element={<RequiereSesion><CompartirNegocio /></RequiereSesion>} />
           <Route path="perfil" element={<Perfil />} />
+          {/* Panel del equipo (017): el servidor comprueba rol y código en cada petición. */}
+          <Route path="equipo" element={<RequiereSesion><Equipo /></RequiereSesion>} />
           <Route path="notificaciones" element={<RequiereSesion sinSesion={<NotisSinSesion />}><Notificaciones /></RequiereSesion>} />
           <Route path="favoritos" element={<Favoritos />} />
           <Route path="ayuda" element={<Ayuda />} />

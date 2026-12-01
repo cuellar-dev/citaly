@@ -30,11 +30,16 @@ function adaptarNoti(n) {
     /* 015: «Avísame cuando abra» y el equipo rechazó tu local. */
     abre_local: 'abre',
     local_rechazado: 'resumen',
+    /* 017: el equipo aprobó tu local, y avisos de seguridad del panel. */
+    local_aprobado: 'resumen',
+    seguridad: 'resumen',
   }[n.tipo] ?? 'resumen'
   const enlace =
     n.tipo === 'abre_local' && n.local_id
       ? `/local/${n.local_id}`
-      : n.tipo === 'local_rechazado' || negocio
+      : n.tipo === 'seguridad'
+        ? '/equipo'
+        : n.tipo === 'local_rechazado' || n.tipo === 'local_aprobado' || negocio
         ? '/negocio'
         : '/citas'
   return {

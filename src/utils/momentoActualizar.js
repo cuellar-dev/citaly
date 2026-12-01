@@ -12,6 +12,7 @@ const RUTAS_DELICADAS = [
   /^\/negocio(\/|$)/,
   /^\/local\/[^/]+\/(reservar|reservar-cita|unirse)(\/|$)/,
   /^\/perfil(\/|$)/,
+  /^\/equipo(\/|$)/,
   /^\/opinion(\/|$)/,
   /^\/ayuda(\/|$)/,
 ]

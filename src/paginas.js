@@ -33,6 +33,7 @@ const cargadores = {
   editorPlano: () => import('./plano/editor/EditorPlano.jsx'),
   nosotros: () => import('./pages/Nosotros.jsx'),
   legal: () => import('./pages/Legal.jsx'),
+  equipo: () => import('./pages/Equipo.jsx'),
 }
 
 export const Descubre = lazy(cargadores.descubre)
@@ -56,6 +57,7 @@ export const CompletarLocal = lazy(cargadores.completarLocal)
 export const EditorPlano = lazy(cargadores.editorPlano)
 export const Nosotros = lazy(cargadores.nosotros)
 export const Legal = lazy(cargadores.legal)
+export const Equipo = lazy(cargadores.equipo)
 
 /* Ruta de la app → página. Solo las que tiene sentido adelantar. */
 const PORRUTA = {

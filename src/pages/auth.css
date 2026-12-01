@@ -380,3 +380,21 @@
   outline-offset: 2px;
   border-radius: 3px;
 }
+
+/* Código de seguridad del equipo (017): tras la contraseña. */
+.auth-codigo {
+  margin-top: 18px;
+}
+
+.auth-codigo-icono {
+  margin: 0;
+  color: var(--primary-texto, #00c2ad);
+}
+
+.auth-input--codigo {
+  font-size: 22px;
+  font-weight: 700;
+  letter-spacing: 0.35em;
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+}

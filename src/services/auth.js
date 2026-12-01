@@ -33,6 +33,12 @@ const MENSAJES = {
   INVALID_REDIRECT_URL: 'No pudimos preparar el enlace. Recarga la página y prueba otra vez.',
   FAILED_TO_CREATE_USER: 'No pudimos crear la cuenta. Prueba otra vez en un momento.',
   CREDENTIAL_ACCOUNT_NOT_FOUND: 'Esta cuenta entra con Google, no tiene contraseña.',
+  /* Código de seguridad del equipo (017). */
+  INVALID_CODE: 'El código no es correcto. Mira que la hora del móvil esté bien.',
+  INVALID_BACKUP_CODE: 'Ese código de respaldo no vale o ya se usó.',
+  INVALID_TWO_FACTOR_COOKIE: 'Pasó demasiado tiempo. Vuelve a escribir tu correo y contraseña.',
+  TOO_MANY_ATTEMPTS_REQUEST_NEW_CODE: 'Demasiados intentos. Vuelve a escribir tu correo y contraseña.',
+  ACCOUNT_TEMPORARILY_LOCKED: 'Demasiados códigos mal. Espera 15 minutos.',
 }
 
 function errorDe(status, json) {
@@ -117,9 +123,22 @@ export async function iniciarSesion(datos) {
     cambiarSesion(usuarioDemo())
     return { ok: true }
   }
-  await pedirAuth('/sign-in/email', {
+  const r = await pedirAuth('/sign-in/email', {
     cuerpo: { email: correo, password: contrasena, rememberMe: true, callbackURL: urlApp('perfil') },
   })
+  /* Cuentas del equipo con código de seguridad: aún no hay sesión, falta el
+     código de su app (Auth.jsx lo pide y llama a terminarConCodigo). */
+  if (r?.twoFactorRedirect) return { ok: false, codigo: true }
+  await cargarSesion({ forzar: true })
+  return { ok: true }
+}
+
+/** Segundo paso de entrar, con el código de la app o uno de respaldo. */
+export async function terminarConCodigo({ codigo, respaldo = false }) {
+  const limpio = String(codigo || '').replace(/\s+/g, '')
+  if (!respaldo && !/^\d{6}$/.test(limpio)) throw new Error('El código son 6 números.')
+  if (respaldo && limpio.length < 6) throw new Error('Escribe uno de tus códigos de respaldo.')
+  await pedirAuth(respaldo ? '/two-factor/verify-backup-code' : '/two-factor/verify-totp', { cuerpo: { code: limpio } })
   await cargarSesion({ forzar: true })
   return { ok: true }
 }

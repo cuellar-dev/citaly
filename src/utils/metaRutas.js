@@ -74,6 +74,7 @@ const RUTAS = [
     },
   },
   { patron: /^\/perfil$/, meta: { titulo: 'Mi perfil · Citaly', ...PRIVADA } },
+  { patron: /^\/equipo$/, meta: { titulo: 'Panel del equipo · Citaly', ...PRIVADA } },
   { patron: /^\/notificaciones$/, meta: { titulo: 'Avisos · Citaly', ...PRIVADA } },
   { patron: /^\/favoritos$/, meta: { titulo: 'Favoritos · Citaly', ...PRIVADA } },
   { patron: /^\/opinion$/, meta: { titulo: 'Tu opinión · Citaly', ...PRIVADA } },
