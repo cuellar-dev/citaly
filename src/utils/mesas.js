@@ -34,6 +34,8 @@ export const RESERVA_MESA_BASE = {
 }
 
 export const MAX_FOTOS_ZONA = 4
+/* Igual que el servidor (validarFicha, 02-12-2026). */
+export const MAX_ZONAS_CON_FOTOS = 6
 
 export const TOLERANCIAS = [10, 15, 20, 30]
 

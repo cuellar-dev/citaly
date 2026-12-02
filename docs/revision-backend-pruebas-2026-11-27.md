@@ -258,6 +258,30 @@ Rama **`nosotros/panel-dueno-v2`** del backend, que sale de `nosotros/mesas-y-pe
 
 ---
 
+## 0.4 ARREGLO (02-12-2026): la CI de `main` salía en rojo por una prueba que dependía del día de la semana
+
+**Qué pasaba.** El 01-12-2026 Erdwin fusionó la PR #4 (016) y la PR #5 (017) en `nosotros/mesas-y-pendientes`, y luego la PR #3 en `main` (commit `368ecf9`). Las tres están **fusionadas**, no rechazadas, pero la comprobación «pruebas» de la #3, de la #5 y del push a `main` salió en rojo. Fallaba **una sola** prueba: `Tests/pendientes015.test.js` → *«pedir el aviso: el servidor calcula cuándo abre (hora de Cuba)»*.
+
+**Por qué.** La prueba crea un local que solo abre un día y calcula cuál debería ser la próxima apertura. Ese día salía de `proximaFecha(3, 2)`: «el primer miércoles que caiga a 2 días o más de hoy».
+- Lunes 30-11: hoy + 2 = miércoles 02-12. El servidor responde 02-12. Verde.
+- Martes 01-12: hoy + 2 = jueves 03-12 → el siguiente miércoles es el 09-12. Pero el servidor responde, **con razón**, el miércoles 02-12 (mañana), que es la próxima vez que abre. Rojo (`esperado 2026-12-09T14:00Z`, `recibido 2026-12-02T14:00Z`).
+
+El código del servidor (`Routes/AvisosAperturaRouter.js` y su servicio) estaba bien. La prueba fallaba **solo los martes** (y los miércoles antes de las 09:00 de Cuba).
+
+**Qué se cambió** (solo la prueba, nada del servidor):
+- El local ahora abre **solo el día de pasado mañana** (hoy + 2 días). Ningún otro día abre antes, así que la respuesta esperada es siempre ese día, se corra cuando se corra.
+- La hora esperada ya no está fija en 14:00 UTC: 09:00 en La Habana es 14:00 UTC en horario normal y 13:00 UTC en horario de verano (marzo-noviembre). La prueba mira con `Intl` cuál toca ese día.
+
+**Archivos tocados:** `Tests/pendientes015.test.js` (backend), `docs/revision-backend-pruebas-2026-11-27.md` (front) y `Doc/REVISION_BACKEND.md` (backend), con esta misma entrada.
+
+**Commit:** directo a `main` del backend, como pidió Luis el 02-12-2026.
+
+**Cómo se comprobó:** `node --check` del archivo (sin errores) y la CI de GitHub en el push a `main` (pestaña Actions). Las pruebas de API no se corrieron en local (necesitan PGlite, el backend y las pruebas en tres ventanas; ver `Tests/LEEME.md`).
+
+**Estado de Neon el 02-12-2026** (`pnpm migrate -- --estado`): de la 001 a la 016 aplicadas; **faltan la 017** (panel del equipo, ya en `main`) **y la 018** (la mesa la da el local, rama `nosotros/mesas-asignar`, aún sin PR). Hasta aplicar la 017, las rutas `/api/admin` de `main` fallan contra Neon.
+
+---
+
 ## 1. Contexto del proyecto
 
 **Citaly** es una web de reservas para negocios (peluquerías, barberías, restaurantes, etc.) en Cuba. Dos repos:

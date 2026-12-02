@@ -270,8 +270,8 @@ Se comprueba todo en el servidor, aunque el front ya lo haya mirado:
 ### 5.10. Errores
 - Todos los errores nuevos son `crearError` con un código propio y un mensaje para la persona, sin detalles internos ni mensajes de Postgres.
 
-### 5.11. Lo que NO está bien todavía en seguridad (ver la sección 12)
-- **`ficha.fotosZonas` no lo valida el servidor.** Hoy se podría guardar cualquier URL ahí.
+### 5.11. Fotos de las zonas (arreglado el 02-12-2026)
+- Al principio el servidor **no validaba `ficha.fotosZonas`** y guardar la galería las borraba. Las dos cosas se arreglaron el 02-12-2026 en `main` del backend: ahora solo se aceptan fotos subidas a Citaly, con topes (6 zonas × 4 fotos), y la galería las respeta. Detalle en la sección 12.1.
 
 ---
 
@@ -397,10 +397,15 @@ Resultado de la suite completa esa noche: **106 bien, 1 saltada (la de las 2 h, 
 
 ## 12. Problemas conocidos y lo que falta (léelo antes de fusionar)
 
-### 12.1. Fotos de zonas: sin validar en el servidor y se pueden borrar solas ⚠️
-Al repasar todo para este documento (02-12-2026) encontramos dos fallos. **No están arreglados.**
-1. **Seguridad:** `validarFicha` (en `Services/localServices.js`) comprueba que `ficha.urls` y `ficha.url` sean de Cloudinary, pero **no mira `ficha.fotosZonas`**. Un dueño, llamando a la API a mano, podría guardar cualquier URL. Esas fotos se enseñan a sus clientes en «Tu mesa». No ejecuta código (van en `<img>`), pero podría poner fotos de otra web o rastrear quién las abre. **Arreglo propuesto:** en `validarFicha`, si llega `fotosZonas`, exigir un objeto con como mucho 6 claves de hasta 40 caracteres, cada una con una lista de como mucho 4 URLs que pasen `validarUrlCloudinary`.
-2. **Las fotos se pueden perder:** las fotos de zonas se suben con la misma firma que la galería, así que quedan registradas en `local_imagenes`. Cuando el dueño guarda la galería, `MediaService.sincronizarConFicha` **borra de la base y de Cloudinary toda foto registrada que no esté en `ficha.urls`**, y las de las zonas no están ahí. Además gastan el cupo de 10 fotos del local. **Arreglo propuesto:** que `sincronizarConFicha` conserve también las URLs que estén en `ficha.fotosZonas` (y decidir si el cupo de 10 incluye las de zonas o tienen el suyo).
+### 12.1. Fotos de zonas: sin validar en el servidor y se podían borrar solas — ✅ ARREGLADO el 02-12-2026 (en `main` del backend)
+Al repasar todo para este documento (02-12-2026) encontramos dos fallos. **Se arreglaron el mismo día, directo en `main` del backend** (no hace falta esperar a la PR #6: tocan archivos que la PR no toca). Detalle completo en la entrada del 02-12-2026 de `docs/mesas-asignar.md`.
+1. **Seguridad (antes):** `validarFicha` (en `Services/localServices.js`) comprobaba que `ficha.urls` y `ficha.url` fueran de Cloudinary, pero **no miraba `ficha.fotosZonas`**. Un dueño, llamando a la API a mano, podía guardar cualquier URL. Esas fotos se enseñan a sus clientes en «Tu mesa». No ejecutaban código (van en `<img>`), pero podían ser fotos de otra web o una imagen para saber quién la abre.
+   **Ahora:** si llega `ficha.fotosZonas`, tiene que ser un objeto con **6 zonas como mucho**, cada clave un id de pieza o parte del plano (`/^[A-Za-z0-9_-]{1,40}$/`) y cada valor una lista de **4 fotos como mucho**, todas de nuestra nube de Cloudinary (`validarUrlCloudinary`). Si no, 400. **Por qué así:** es exactamente la misma regla que ya tenía la galería (solo fotos subidas a Citaly), con topes para que nadie infle la ficha. **Por qué no otra cosa:** limpiar en silencio las URLs malas haría creer al dueño que se guardaron; rechazar con 400 es lo que ya hace la galería.
+2. **Fotos que se perdían (antes):** las fotos de zonas se suben con la misma firma que la galería, así que quedan registradas en `local_imagenes`. Al guardar la galería, `MediaService.sincronizarConFicha` **borraba de la base y de Cloudinary toda foto registrada que no estuviera en `ficha.urls`**, y las de las zonas no estaban ahí. Además gastaban el cupo de 10 fotos del local.
+   **Ahora:** `sincronizarConFicha` recibe también las fotos de las zonas y **las conserva** (nunca son portada y van detrás de las de la galería). La sincronización corre si cambia la galería **o** las zonas; para lo que no llega usa lo ya guardado en la ficha. Un local viejo sin galería en la ficha no se sincroniza (si no, se borrarían todas sus fotos). El cupo sube de 10 a **34** (10 de galería + 6 × 4 de zonas).
+   **Por qué así y no con una columna nueva** («esta foto es de zona») en `local_imagenes`: la ficha ya es la que manda sobre qué fotos existen (decisión de la 016); añadir otra fuente de verdad obligaría a migrar y a mantener las dos de acuerdo. Con la ficha basta: lo que está en la galería o en las zonas se queda; lo demás se borra.
+   - El front aplica el mismo tope de 6 zonas antes de enviar, para que el dueño no se encuentre un 400.
+   - Prueba nueva en `Tests/panel016.test.js`: «fotos de zonas: solo de Cloudinary, con tope, y guardar la galería no las borra».
 
 ### 12.2. Otros pendientes
 - **Fusionar la PR #6** y aplicar en Neon **la 017 y la 018** (ver sección 13).
@@ -415,7 +420,7 @@ Al repasar todo para este documento (02-12-2026) encontramos dos fallos. **No es
 
 ## 13. Cómo desplegarlo
 
-1. Revisar y fusionar la **PR #6** en `main` (ver 12.1 antes: lo ideal es arreglar las fotos de zonas en la misma PR o justo después).
+1. Revisar y fusionar la **PR #6** en `main`. (El arreglo de las fotos de zonas, 12.1, ya está en `main` y se metió también en la rama de la PR, así que no hay conflictos.)
 2. Antes de tocar Neon, hacer una rama o copia de la base en Neon.
 3. `pnpm migrate -- --estado` → tiene que decir que faltan **017** y **018**.
 4. `pnpm migrate -- --confirmar` → aplica las dos, en orden.

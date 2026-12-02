@@ -7,6 +7,7 @@ import ServiciosLocal from '../../DetalleLocal/ServiciosLocal.jsx'
 import { duracionTexto } from '../../../utils/fichaLocal.js'
 import {
   MAX_FOTOS_ZONA,
+  MAX_ZONAS_CON_FOTOS,
   TOLERANCIAS,
   mesasDeLocal,
   ofertaMesas,
@@ -669,6 +670,12 @@ function FotosZonas({ local, onGuardar }) {
   const agregar = async (zonaId, archivos) => {
     const lista = [...(archivos ?? [])].slice(0, MAX_FOTOS_ZONA - (fotos[zonaId]?.length ?? 0))
     if (!lista.length) return
+    /* El servidor admite fotos en 6 zonas como mucho (localServices.js, validarFicha). */
+    const conFotos = Object.entries(fotos).filter(([, l]) => l?.length).map(([id]) => id)
+    if (!conFotos.includes(zonaId) && conFotos.length >= MAX_ZONAS_CON_FOTOS) {
+      setError(`Puedes poner fotos en ${MAX_ZONAS_CON_FOTOS} zonas como mucho. Quita las de otra zona primero.`)
+      return
+    }
     const malo = lista.map(errorDeFoto).find(Boolean)
     if (malo) {
       setError(malo)
