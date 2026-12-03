@@ -19,7 +19,7 @@ import {
 } from '../components/Descubre/colaFotos.js'
 import LlamadaOpinion from '../components/Ayuda/LlamadaOpinion.jsx'
 import { ListaEsqueleto } from '../components/Esqueletos/Esqueletos.jsx'
-import { getAllLocales } from '../services/locales.js'
+import { getAllLocales, recordarResumenes } from '../services/locales.js'
 import { getFavoritos, FAVORITOS_EVENTO } from '../services/favoritos.js'
 import { ATAJOS, construirDescubre } from '../utils/ranking/index.js'
 import { UBICACION_EVENTO, getUbicacion } from '../services/ubicacion.js'
@@ -81,6 +81,8 @@ function Descubre() {
     let vivo = true
     cargarResumen()
       .then((lista) => {
+        /* Para que «Ver todos» de una fila (SeccionDescubre) los encuentre. */
+        recordarResumenes(lista)
         if (vivo) setFuente({ estado: lista.length ? 'api' : 'vacio', locales: lista })
       })
       .catch(async (error) => {

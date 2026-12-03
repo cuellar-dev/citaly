@@ -10,6 +10,7 @@ import {
   textoEspera,
   ultimoTexto as ultimoDe,
 } from '../../utils/limiteEnvios.js'
+import { hayApi, pedir } from '../../services/api.js'
 import './formContacto.css'
 
 /* Formulario para escribirnos: una idea, algo que te gustó o una queja.
@@ -20,8 +21,11 @@ import './formContacto.css'
    La queja pide además el local, que es lo primero que hace falta para
    poder mirarla.
 
-   Todavía no hay servidor: el envío se guarda en localStorage para que se
-   vea el flujo completo. */
+   Con backend (02-12-2026, docs/web-al-100.md) el mensaje va a
+   POST /api/contacto y se guarda en la tabla contacto_mensajes (019). Sin
+   backend (demo) solo se guarda en este móvil. En los dos casos se guarda
+   también aquí la copia local, que sirve para no mandar dos veces el mismo
+   texto. Lleva la misma trampa para robots que el registro (campo `web`). */
 
 const CLAVE = 'citaly_mensajes_soporte'
 const MINIMO = 10
@@ -72,6 +76,9 @@ function FormContacto() {
   const [error, setError] = useState('')
   const [enviado, setEnviado] = useState(false)
   const [espera, setEspera] = useState(() => esperaRestante())
+  const [enviando, setEnviando] = useState(false)
+  /* Trampa para robots: una persona nunca la ve ni la rellena. */
+  const [miel, setMiel] = useState('')
   const opcionesRef = useRef([])
   const id = useId()
 
@@ -98,8 +105,9 @@ function FormContacto() {
     opcionesRef.current[siguiente]?.focus()
   }
 
-  const enviar = (e) => {
+  const enviar = async (e) => {
     e.preventDefault()
+    if (enviando) return
     const restante = esperaRestante()
     if (restante) {
       setEspera(restante)
@@ -113,15 +121,31 @@ function FormContacto() {
       setError('Este mensaje ya nos llegó. Si quieres añadir algo, cámbialo un poco.')
       return
     }
-    anotarEnvio()
-    setEspera(esperaRestante())
-    guardar({
+    const mensaje = {
       tipo: estado,
       texto: texto.trim(),
       correo: correo.trim() || null,
       local: estado === 'queja' ? local.trim() || null : null,
-      enviadoEn: new Date().toISOString(),
-    })
+    }
+    if (hayApi) {
+      setEnviando(true)
+      try {
+        /* `web` es la trampa: el servidor responde igual pero no guarda nada. */
+        await pedir('/api/contacto', { metodo: 'POST', cuerpo: { ...mensaje, web: miel } })
+      } catch (fallo) {
+        setError(
+          fallo?.status === 400 || fallo?.status === 429
+            ? fallo.message
+            : 'No pudimos enviarlo. Revisa la conexión y vuelve a intentarlo; lo que escribiste no se pierde.',
+        )
+        return
+      } finally {
+        setEnviando(false)
+      }
+    }
+    anotarEnvio()
+    setEspera(esperaRestante())
+    if (!miel) guardar({ ...mensaje, enviadoEn: new Date().toISOString() })
     setEnviado(true)
   }
 
@@ -185,6 +209,17 @@ function FormContacto() {
         </div>
       ) : (
         <form className="contacto-form" onSubmit={enviar} noValidate>
+          <div className="contacto-miel" aria-hidden="true">
+            <input
+              type="text"
+              name="web"
+              tabIndex={-1}
+              autoComplete="off"
+              value={miel}
+              maxLength={200}
+              onChange={(e) => setMiel(e.target.value)}
+            />
+          </div>
           {/* La key reinicia el fundido de los textos al cambiar de ánimo. */}
           <div className="contacto-cabeza" key={estado} aria-live="polite">
             <h3 className="contacto-titulo">{actual.titulo}</h3>
@@ -246,9 +281,9 @@ function FormContacto() {
             quedan === 1 && <p className="contacto-aviso">Te queda 1 mensaje en estos 5 minutos.</p>
           )}
 
-          <button type="submit" className="contacto-enviar" disabled={frenado}>
+          <button type="submit" className="contacto-enviar" disabled={frenado || enviando} aria-busy={enviando}>
             <Send size={16} strokeWidth={2.4} aria-hidden="true" />
-            {actual.boton}
+            {enviando ? 'Enviando…' : actual.boton}
           </button>
         </form>
       )}

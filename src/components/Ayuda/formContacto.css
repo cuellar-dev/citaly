@@ -354,3 +354,14 @@
   flex-shrink: 0;
   margin-top: 2px;
 }
+
+/* Trampa para robots (02-12-2026), igual que .auth-miel del registro: fuera
+   de pantalla, NO con display:none (los robots listos se saltan esos). */
+.contacto-miel {
+  position: absolute;
+  left: -9999px;
+  top: auto;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+}

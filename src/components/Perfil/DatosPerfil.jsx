@@ -15,7 +15,8 @@ import {
   UserRound,
 } from 'lucide-react'
 import { FAVORITOS_EVENTO, getFavoritos } from '../../services/favoritos.js'
-import { getAllLocales, getLocalById } from '../../services/locales.js'
+import { getAllLocales, getLocalById, getResumenLocal, recordarResumenes } from '../../services/locales.js'
+import { buscarLocalesApi } from '../../services/descubreApi.js'
 import { horarioDeLocal } from '../../utils/fichaLocal.js'
 import Foto from '../Foto/Foto.jsx'
 import { hayApi } from '../../services/api.js'
@@ -174,8 +175,36 @@ function PanelFavoritos() {
     }
   }, [])
 
+  /* Con backend, los favoritos que aún no se han visto en esta visita (otro
+     dispositivo, un local nuevo) se piden al servidor de una vez
+     (GET /api/descubre/buscar?ids=, 02-12-2026). Antes no salían. */
+  const [traidos, setTraidos] = useState(0)
+  useEffect(() => {
+    if (!hayApi) return undefined
+    const faltan = ids.filter((id) => !getResumenLocal(id))
+    if (!faltan.length) return undefined
+    let vivo = true
+    buscarLocalesApi({ ids: faltan, limite: 50 })
+      .then((lista) => {
+        recordarResumenes(lista)
+        if (vivo) setTraidos((n) => n + 1)
+      })
+      .catch(() => {
+        /* Sin conexión se enseña lo que ya había; no se queda «cargando». */
+        if (vivo) setTraidos((n) => n + 1)
+      })
+    return () => {
+      vivo = false
+    }
+  }, [ids])
+
   const locales = getAllLocales().filter((l) => ids.includes(l.id))
   const orden = ids.map((id) => locales.find((l) => l.id === id)).filter(Boolean)
+  const cargando = hayApi && traidos === 0 && orden.length < ids.length
+
+  if (cargando && orden.length === 0) {
+    return <p className="perfil-despliegue-vacio">Cargando tus locales…</p>
+  }
 
   if (orden.length === 0) {
     return <p className="perfil-despliegue-vacio">Todavía no marcas locales. Puedes hacerlo desde la seccion de Descubre o entrado a los detalles de algun negocio.</p>

@@ -9,7 +9,9 @@ import PanelFiltros from '../components/Filtros/PanelFiltros.jsx'
 import TalyMomento from '../components/Taly/TalyMomento.jsx'
 import talyBuscando from '../components/Taly/taly-buscando-animado.svg'
 import talySinResultados from '../components/Taly/taly-sin-resultados-animado.svg'
-import { getAllLocales } from '../services/locales.js'
+import { getAllLocales, recordarResumenes } from '../services/locales.js'
+import { hayApi } from '../services/api.js'
+import { buscarLocalesApi, cargarResumen } from '../services/descubreApi.js'
 import { contarFiltro } from '../services/usoFiltros.js'
 import { estaAbierto } from '../utils/fichaLocal.js'
 import { notaLocal } from '../utils/descubre.js'
@@ -28,7 +30,27 @@ function Busqueda() {
   const navigate = useNavigate()
   const location = useLocation()
   const [params, setParams] = useSearchParams()
-  const locales = useMemo(() => getAllLocales(), [])
+  /* De dónde salen las filas de abajo, las categorías y las opciones de los
+     filtros: sin backend, la demo; con backend, el feed de Descubre (los
+     mejores locales, no el catálogo entero). Los RESULTADOS, con backend, los
+     busca el servidor (más abajo): antes se buscaba solo entre la demo y las
+     fichas ya abiertas, y un local nuevo no salía hasta que alguien lo abría. */
+  const [locales, setLocales] = useState(() => (hayApi ? [] : getAllLocales()))
+  useEffect(() => {
+    if (!hayApi) return undefined
+    let vivo = true
+    cargarResumen()
+      .then((lista) => {
+        recordarResumenes(lista)
+        if (vivo) setLocales(lista)
+      })
+      .catch(() => {
+        /* Sin feed no hay filas ni categorías; la búsqueda sigue funcionando. */
+      })
+    return () => {
+      vivo = false
+    }
+  }, [])
 
   const [query, setQuery] = useState(() => params.get('q') || '')
   const [busqueda, setBusqueda] = useState(() => params.get('q') || '')
@@ -65,11 +87,49 @@ function Busqueda() {
      no es una búsqueda. Sale un arranque con categorías y las filas curadas. */
   const hayAlgo = Boolean(busqueda) || conFiltros
 
+  /* Con backend: el servidor busca por nombre, categoría y zona
+     (GET /api/descubre/buscar) y aquí se ordena por lo bien que encaja el
+     nombre y se aplican «abiertos ahora» y la nota, que dependen del reloj y
+     de cómo pinta la nota la tarjeta. `clave` dice a qué búsqueda pertenece
+     la respuesta: mientras no coincide con la actual, se está buscando. */
+  const [intento, setIntento] = useState(0)
+  const [remoto, setRemoto] = useState({ clave: '', error: false, locales: [] })
+  const claveRemota =
+    hayApi && hayAlgo
+      ? JSON.stringify([busqueda, filtrosAplicados.categoria, filtrosAplicados.zona, intento])
+      : ''
+  useEffect(() => {
+    if (!claveRemota) return undefined
+    let vivo = true
+    buscarLocalesApi({
+      q: busqueda,
+      categoria: filtrosAplicados.categoria !== 'Todas' ? filtrosAplicados.categoria : null,
+      zona: filtrosAplicados.zona !== 'Todas' ? filtrosAplicados.zona : null,
+      limite: 50,
+    })
+      .then((lista) => {
+        recordarResumenes(lista)
+        if (vivo) setRemoto({ clave: claveRemota, error: false, locales: lista })
+      })
+      .catch(() => {
+        if (vivo) setRemoto({ clave: claveRemota, error: true, locales: [] })
+      })
+    return () => {
+      vivo = false
+    }
+    // La clave ya resume busqueda, categoría, zona e intento.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [claveRemota])
+  const respuestaAlDia = remoto.clave === claveRemota
+  const buscandoServidor = Boolean(claveRemota) && !respuestaAlDia
+  const fallo = Boolean(claveRemota) && respuestaAlDia && remoto.error
+
   const resultados = useMemo(() => {
     if (!hayAlgo) return []
-    const porTexto = buscarLocales(locales, busqueda)
+    const candidatos = hayApi ? (respuestaAlDia ? remoto.locales : []) : locales
+    const porTexto = buscarLocales(candidatos, busqueda)
     return porTexto.filter((local) => coincideFiltros(local, filtrosAplicados))
-  }, [locales, busqueda, filtrosAplicados, hayAlgo])
+  }, [locales, busqueda, filtrosAplicados, hayAlgo, respuestaAlDia, remoto.locales])
 
   /* Las categorías con más locales, para empezar a buscar con un toque. */
   const categorias = useMemo(() => {
@@ -145,10 +205,16 @@ function Busqueda() {
 
   const chips = resumenFiltros(filtrosAplicados)
 
+  /* Tocar una categoría la pone como FILTRO (se ve como chip y se quita).
+     Antes escribía su nombre en la caja, que solo busca en el nombre del
+     local: «Barbería» no encontraba una barbería llamada «Los Hermanos». */
   function buscarCategoria(categoria) {
     window.clearTimeout(temporizadorRef.current)
-    setQuery(categoria)
-    setBusqueda(categoria)
+    setQuery('')
+    setBusqueda('')
+    const siguiente = { ...filtrosAplicados, categoria }
+    setFiltros(siguiente)
+    setFiltrosAplicados(siguiente)
     /* Señal de afinidad para Descubre (utils/ranking/perfil.js). */
     contarFiltro(categoria)
   }
@@ -181,7 +247,7 @@ function Busqueda() {
         titulo: `Nada con “${busqueda}”`,
         texto: conFiltros
           ? 'No encontramos ese lugar con los filtros que tienes puestos.'
-          : 'Probamos con el nombre, la categoría, la zona y los servicios y no hubo suerte.',
+          : 'Ningún lugar se llama así. Prueba con menos letras, o busca por tipo de lugar o zona en los filtros.',
       }
     : {
         titulo: 'Ningún lugar pasa esos filtros',
@@ -293,12 +359,22 @@ function Busqueda() {
             </div>
             {/* El contador se calla mientras escribes: antes enseñaba el número
                 de la búsqueda anterior como si fuera el de la nueva. */}
-            {!tecleando ? (
+            {!tecleando && !buscandoServidor && !fallo ? (
               <span className="busqueda-cuenta">{resultados.length}</span>
             ) : null}
           </header>
 
-          {tecleando ? (
+          {fallo ? (
+            <div className="busqueda-estado">
+              <TalyMomento
+                ilustracion={<img src={talySinResultados} alt="" />}
+                titulo="No pudimos buscar"
+                texto="Parece que la conexión falló. Vuelve a intentarlo en un momento."
+                accion="Intentar otra vez"
+                onAccion={() => setIntento((n) => n + 1)}
+              />
+            </div>
+          ) : tecleando || buscandoServidor ? (
             <div className="busqueda-estado">
               <TalyMomento
                 ilustracion={<img src={talyBuscando} alt="" />}

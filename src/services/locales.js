@@ -19,32 +19,32 @@ const baseDemo = () => catalogo()
 /* ---------- Locales que llegan del backend ----------
    Con VITE_API_URL, la ficha de un local se pide al servidor (cargarLocal) y
    se guarda aquí, para que las funciones síncronas de abajo la encuentren.
-   Si el local existe también en la demo (mismo id: el backend se sembró con
-   ella), se mezclan: manda el servidor (servicios con sus ids reales, horario,
-   nota) y la demo rellena lo que el servidor aún no guarda (opiniones de
-   ejemplo, mesas del plano, galería). */
-const remotos = new Map()
 
-function mezclar(base, delServidor) {
-  if (!base) return delServidor
-  const fusion = { ...base, ...delServidor }
-  if (!delServidor.urls?.length) {
-    fusion.urls = base.urls
-    fusion.url = base.url
-  }
-  if (!delServidor.comentarios?.length) fusion.comentarios = base.comentarios
-  if (!delServidor.descripcion) fusion.descripcion = base.descripcion
-  if (!delServidor.mesas && base.mesas) fusion.mesas = base.mesas
-  if (!delServidor.reservaMesa && base.reservaMesa) fusion.reservaMesa = base.reservaMesa
-  if (!delServidor.servicios?.length) fusion.servicios = base.servicios
-  return fusion
-}
+   02-12-2026 (docs/web-al-100.md): antes, si el local existía también en la
+   demo, la demo rellenaba lo que el servidor no traía (opiniones de ejemplo,
+   fotos, descripción, mesas, servicios). Con locales reales eso enseñaba
+   OPINIONES INVENTADAS. Ahora manda solo el servidor: un hueco es un hueco y
+   se ven los estados vacíos que ya existen (sin opiniones, sin fotos). */
+const remotos = new Map()
 
 export function recordarLocal(local) {
   if (!local?.id) return
-  const base = baseDemo().find((l) => l.id === local.id)
-  remotos.set(local.id, mezclar(base, local))
+  remotos.set(local.id, local)
 }
+
+/* Resúmenes del servidor (feed de Descubre y GET /api/descubre/buscar): lo
+   justo para pintar una tarjeta. Se guardan aparte de las fichas completas
+   para que getLocalById no devuelva medio local a la ficha; sí entran en
+   getAllLocales, que es lo que usan las listas (Sección de Descubre, alta de
+   local, favoritos del perfil). */
+const resumenes = new Map()
+
+export function recordarResumenes(lista) {
+  ;(lista ?? []).forEach((l) => l?.id && resumenes.set(l.id, l))
+}
+
+/** La ficha si ya se abrió; si no, el resumen; si no, null. */
+export const getResumenLocal = (id) => remotos.get(id) ?? resumenes.get(id) ?? null
 
 /** Pide la ficha al servidor. Sin backend, la de la demo. */
 export async function cargarLocal(id) {
@@ -52,16 +52,17 @@ export async function cargarLocal(id) {
   const local = await cargarLocalApi(id)
   /* Si las opiniones fallan (un corte, el servidor lento) no es lo mismo que
      «nadie ha opinado»: se reintenta una vez y, si sigue fallando, se conservan
-     las que ya se tenían. Sin opiniones de verdad se quedan las de la demo. */
+     las que ya se tenían. Sin opiniones, la lista queda vacía (nunca las de
+     la demo: ver arriba). */
   let opiniones = null
   for (let intento = 0; intento < 2 && opiniones === null; intento++) {
     opiniones = await cargarOpinionesApi(id).catch(() => null)
   }
   if (opiniones === null) {
     const previas = remotos.get(id)?.comentarios
-    recordarLocal(previas?.length ? { ...local, comentarios: previas } : local)
+    recordarLocal({ ...local, comentarios: previas?.length ? previas : (local.comentarios ?? []) })
   } else {
-    recordarLocal(opiniones.length ? { ...local, comentarios: opiniones } : local)
+    recordarLocal({ ...local, comentarios: opiniones })
   }
   return remotos.get(id)
 }
@@ -81,6 +82,8 @@ export function getAllLocales() {
   remotos.forEach((l) => {
     if (l.estado === 'aprobado' && l.completado !== false) meter(l)
   })
+  /* Los resúmenes ya vienen filtrados por el servidor (solo públicos). */
+  resumenes.forEach(meter)
   getLocalesPublicados().forEach(meter)
   return todos.map((local) => conCambios(local, fichas)).filter((local) => !local.oculto)
 }
