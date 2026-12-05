@@ -1,4 +1,4 @@
-import { Armchair, Clock, Footprints, Hourglass, Link2, MapPin, MessageSquareText, UsersRound } from 'lucide-react'
+import { Armchair, CircleCheck, Clock, Footprints, Hourglass, Link2, MapPin, MessageSquareText, UsersRound } from 'lucide-react'
 import TarjetaCita, { DatoCita } from '../CitaCard/TarjetaCita.jsx'
 import MapaMesas from '../MapaMesas/MapaMesas.jsx'
 import Plano from '../../plano/Plano.jsx'
@@ -31,7 +31,10 @@ function TuMesa({ plano, mesaIds, mesaCodigo, mesaUbicacion, capacidad, personas
           <Icono size={20} strokeWidth={2.2} />
         </span>
         <div>
-          <p className="tu-mesa-eyebrow">{juntas ? 'Tus mesas' : 'Tu mesa'}</p>
+          <p className="tu-mesa-eyebrow">
+            <CircleCheck size={13} strokeWidth={2.6} aria-hidden="true" />
+            {juntas ? 'El local te dio mesas' : 'El local te dio mesa'}
+          </p>
           <p className="tu-mesa-nombre">{mesaCodigo ?? 'Tu mesa'}</p>
           <p className="tu-mesa-zona">
             {[mesaUbicacion, capacidad ? `para ${capacidad}` : null].filter(Boolean).join(' · ')}
@@ -50,7 +53,7 @@ function TuMesa({ plano, mesaIds, mesaCodigo, mesaUbicacion, capacidad, personas
       {fotos?.length > 0 && (
         <div className="tu-mesa-fotos" role="group" aria-label={`Fotos de ${zonaNombre ?? 'tu zona'}`}>
           {fotos.map((url, i) => (
-            <img key={url.slice(-40)} src={url} alt={`${zonaNombre ?? 'Tu zona'}, foto ${i + 1}`} loading="lazy" />
+            <img key={`${i}-${url.slice(-40)}`} src={url} alt={`${zonaNombre ?? 'Tu zona'}, foto ${i + 1}`} loading="lazy" />
           ))}
         </div>
       )}

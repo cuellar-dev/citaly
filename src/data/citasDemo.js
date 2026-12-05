@@ -34,11 +34,14 @@ export function citasDemo() {
         id: 'm-4',
         codigo: 'MESA-4',
         capacidad: 4,
-        ubicacion: 'Salón principal',
+        ubicacion: 'Rincón de la entrada',
       },
       precioReserva: 0,
       consumoMinimo: 2000,
-      estadoReserva: 0,
+      /* Con mesa = el local ya la aceptó: «Por ti» (falta el «voy pa allá»).
+         Pendiente con mesa no existe desde el 01-12. */
+      estadoReserva: 1,
+      mesaDadaEn: ahora,
       creadaEn: ahora,
     },
     {

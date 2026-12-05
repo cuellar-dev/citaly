@@ -3,9 +3,17 @@ const FICHAS_KEY = 'citaly_fichas'
 const PERFILES_KEY = 'citaly_perfiles'
 export const ESTADOS_V_KEY = 'citaly_estados_v'
 
+/* Desde el 01-12 la mesa la da el local: una reserva de mesa con mesa ya
+   está aceptada. La demo vieja sembraba «pendiente con mesa» (MESA-4 de Al
+   Medio) y sigue en los navegadores que la guardaron: se lee como «Por ti». */
+function arreglarMesaPendiente(cita) {
+  const conMesa = cita?.mesa?.id || cita?.mesa?.ids?.length
+  return cita?.esLugar && cita.estadoReserva === 0 && conMesa ? { ...cita, estadoReserva: 1 } : cita
+}
+
 export function getCitas() {
   const data = localStorage.getItem(STORAGE_KEY)
-  return data ? JSON.parse(data) : []
+  return data ? JSON.parse(data).map(arreglarMesaPendiente) : []
 }
 
 export function saveCitas(citas) {

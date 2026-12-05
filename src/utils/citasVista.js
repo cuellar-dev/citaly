@@ -164,7 +164,9 @@ export function propsDesdeCita(cita) {
       comoLlegar: plano && ids.length ? comoLlegar(plano, ids) : null,
       tolerancia: local?.reservaMesa ? reservaMesaDe(local).tolerancia : null,
       mesaCodigo: cita.mesa?.codigo,
-      mesaUbicacion: cita.mesa?.ubicacion,
+      /* La zona del plano de hoy manda sobre la que se guardó con la cita:
+         así el nombre casa con las fotos que se enseñan. */
+      mesaUbicacion: zonaNombre ?? cita.mesa?.ubicacion,
       capacidad: cita.mesa?.capacidad,
       consumoTexto: cita.consumoMinimo
         ? `${cita.consumoMinimo} CUP mínimo`

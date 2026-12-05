@@ -114,7 +114,232 @@
         "comentario": "Atención rápida y la mesa estaba lista a la hora. Repetimos.",
         "imagenPerfil": "https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?q=80&w=200&auto=format&fit=crop"
       }
-    ]
+    ],
+    "plano": {
+      "version": 1,
+      "tamano": "mediano",
+      "forma": {
+        "tipo": "rect",
+        "lado": null
+      },
+      "pisos": [
+        {
+          "id": "p0",
+          "nombre": "Planta baja"
+        }
+      ],
+      "piezas": [
+        {
+          "id": "zona-salon",
+          "tipo": "zona",
+          "piso": "p0",
+          "x": 0,
+          "y": 1,
+          "w": 32,
+          "h": 17,
+          "rot": 0,
+          "nombre": "Salón principal"
+        },
+        {
+          "id": "zona-entrada",
+          "tipo": "zona",
+          "piso": "p0",
+          "x": 8,
+          "y": 19,
+          "w": 24,
+          "h": 10,
+          "rot": 0,
+          "nombre": "Rincón de la entrada"
+        },
+        {
+          "id": "m-1",
+          "tipo": "mesa-redonda",
+          "piso": "p0",
+          "x": 9,
+          "y": 4,
+          "w": 4,
+          "h": 4,
+          "rot": 0,
+          "nombre": "Mesa 1",
+          "cap": {
+            "min": 1,
+            "normal": 2,
+            "max": null
+          },
+          "online": false,
+          "rasgos": [],
+          "nota": "Junto a la entrada"
+        },
+        {
+          "id": "m-2",
+          "tipo": "mesa-redonda",
+          "piso": "p0",
+          "x": 17,
+          "y": 4,
+          "w": 4,
+          "h": 4,
+          "rot": 0,
+          "nombre": "Mesa 2",
+          "cap": {
+            "min": 1,
+            "normal": 2,
+            "max": null
+          },
+          "online": true,
+          "rasgos": [],
+          "nota": "Zona central"
+        },
+        {
+          "id": "m-6",
+          "tipo": "mesa-redonda",
+          "piso": "p0",
+          "x": 25,
+          "y": 4,
+          "w": 5,
+          "h": 5,
+          "rot": 0,
+          "nombre": "Mesa 6",
+          "cap": {
+            "min": 2,
+            "normal": 4,
+            "max": null
+          },
+          "online": true,
+          "rasgos": [],
+          "nota": "En la esquina"
+        },
+        {
+          "id": "m-7",
+          "tipo": "mesa-rect",
+          "piso": "p0",
+          "x": 15,
+          "y": 13,
+          "w": 10,
+          "h": 4,
+          "rot": 0,
+          "nombre": "Mesa 7",
+          "cap": {
+            "min": 3,
+            "normal": 6,
+            "max": null
+          },
+          "online": true,
+          "rasgos": [],
+          "nota": "Barra lateral"
+        },
+        {
+          "id": "m-3",
+          "tipo": "mesa-rect",
+          "piso": "p0",
+          "x": 9,
+          "y": 23,
+          "w": 7,
+          "h": 4,
+          "rot": 0,
+          "nombre": "Mesa 3",
+          "cap": {
+            "min": 1,
+            "normal": 2,
+            "max": null
+          },
+          "online": true,
+          "rasgos": [],
+          "nota": "Vista a la ventana"
+        },
+        {
+          "id": "m-4",
+          "tipo": "mesa-rect",
+          "piso": "p0",
+          "x": 21,
+          "y": 23,
+          "w": 8,
+          "h": 4,
+          "rot": 0,
+          "nombre": "Mesa 4",
+          "cap": {
+            "min": 2,
+            "normal": 4,
+            "max": null
+          },
+          "online": true,
+          "rasgos": [],
+          "nota": "Salón principal"
+        },
+        {
+          "id": "m-5",
+          "tipo": "mesa-rect",
+          "piso": "p0",
+          "x": 0,
+          "y": 10,
+          "w": 8,
+          "h": 4,
+          "rot": 90,
+          "nombre": "Mesa 5",
+          "cap": {
+            "min": 2,
+            "normal": 4,
+            "max": null
+          },
+          "online": true,
+          "rasgos": [],
+          "nota": "Frente al escenario"
+        },
+        {
+          "id": "legado-barra",
+          "tipo": "barra",
+          "piso": "p0",
+          "x": 34,
+          "y": 12,
+          "w": 12,
+          "h": 3,
+          "rot": 90
+        },
+        {
+          "id": "legado-entrada",
+          "tipo": "entrada",
+          "piso": "p0",
+          "x": 2,
+          "y": 30,
+          "w": 5,
+          "h": 2,
+          "rot": 0
+        },
+        {
+          "id": "legado-banos",
+          "tipo": "banos",
+          "piso": "p0",
+          "x": 38,
+          "y": 25,
+          "w": 5,
+          "h": 5,
+          "rot": 0
+        }
+      ],
+      "juntas": [
+        {
+          "id": "junta-m3-m4",
+          "mesas": [
+            "m-3",
+            "m-4"
+          ],
+          "cap": {
+            "min": 5,
+            "normal": 6,
+            "max": null
+          }
+        }
+      ]
+    },
+    "fotosZonas": {
+      "zona-salon": [
+        "https://images.unsplash.com/photo-1517248135467-4c7edcad34c4?q=80&w=1170&auto=format&fit=crop",
+        "https://images.unsplash.com/photo-1555396273-367ea4eb4db5?q=80&w=1170&auto=format&fit=crop"
+      ],
+      "zona-entrada": [
+        "https://images.unsplash.com/photo-1514933651103-005eec06c04b?q=80&w=1170&auto=format&fit=crop",
+        "https://images.unsplash.com/photo-1466978913421-dad2ebd01d17?q=80&w=1170&auto=format&fit=crop"
+      ]
+    }
   },
   {
     "id": "sara",
