@@ -1,4 +1,4 @@
-import { Reply } from 'lucide-react'
+import { ArrowRight, Reply } from 'lucide-react'
 import Foto from '../Foto/Foto.jsx'
 import AntesDespues from './AntesDespues.jsx'
 import { PROPORCION_NUM, clasesAmbiente, servicioDe, varsAmbiente } from '../../utils/catalogo.js'
@@ -25,7 +25,8 @@ const SIZES = {
 
 function FotoTrabajo({ foto, bloque, indice, onAbrir, onQuiero, grande = false }) {
   const proporcion = PROPORCION_NUM[bloque.proporcion]
-  const conTexto = grande || ['cuadricula2', 'carrusel', 'destacada', 'mosaico'].includes(bloque.disposicion)
+  /* Con texto solo donde la foto es ancha; en las pequeñas, solo el icono. */
+  const conTexto = grande || bloque.disposicion === 'carrusel'
   return (
     <figure className={`cat-foto cat-foto--marco-${bloque.marco}${grande ? ' cat-foto--grande' : ''}`} style={{ '--n': indice }}>
       <button
@@ -103,11 +104,15 @@ function BotonServicio({ bloque, servicios, onReservarServicio, texto = 'Reserva
   if (!servicio || !onReservarServicio) return null
   return (
     <div className="cat-bloque-accion">
-      <button type="button" className="cat-boton" onClick={() => onReservarServicio(bloque.servicioId)}>
-        {texto}
+      <button type="button" className="cat-boton cat-boton--estilo" onClick={() => onReservarServicio(bloque.servicioId)}>
+        <span>{texto}</span>
+        <span className="cat-boton-flecha" aria-hidden="true">
+          <ArrowRight size={16} strokeWidth={2.6} />
+        </span>
       </button>
       <span className="cat-bloque-precio">
-        {servicio.nombre} · {servicio.precio ? `desde ${servicio.precio} CUP` : 'gratis'}
+        <span>{servicio.nombre}</span>
+        <strong>{servicio.precio ? `desde ${servicio.precio} CUP` : 'gratis'}</strong>
       </span>
     </div>
   )

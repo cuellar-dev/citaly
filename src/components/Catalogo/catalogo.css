@@ -295,9 +295,9 @@
   margin-inline: -16px;
 }
 
-.cat-bloque--ancho-completo > .cat-bloque-cabecera,
-.cat-bloque--ancho-completo > .cat-bloque-accion,
-.cat-bloque--ancho-completo > .cat-ad > .cat-ad-acciones {
+.cat-bloque--ancho-completo>.cat-bloque-cabecera,
+.cat-bloque--ancho-completo>.cat-bloque-accion,
+.cat-bloque--ancho-completo>.cat-ad>.cat-ad-acciones {
   padding-inline: 16px;
 }
 
@@ -312,21 +312,36 @@
 .cat-bloque--fondo-superficie,
 .cat-bloque--fondo-acento,
 .cat-bloque--fondo-invertido {
-  padding: 22px 16px;
-  border-radius: var(--cat-radio);
+  padding: 24px 16px;
+  /* Nunca del todo recto: aunque el dueño elija esquinas rectas, el bloque
+     es una mancha de color, no una caja. */
+  border-radius: max(var(--cat-radio) * 1.6, 18px);
 }
 
+/* Tarjeta: el color nace arriba y se disuelve en el fondo del catálogo
+   hacia abajo. Sin borde ni sombra: no hay un «cuadro» que se corte.
+   El texto es el mismo del catálogo, así que se lee en todo el recorrido. */
 .cat-bloque--fondo-superficie {
-  background: var(--cat-superficie);
-  box-shadow: 0 1px 0 var(--cat-linea), 0 18px 40px -28px rgb(0 0 0 / 0.35);
+  background:
+    radial-gradient(120% 70% at 0% 0%, color-mix(in srgb, var(--cat-acento) 9%, transparent), transparent 70%),
+    linear-gradient(to bottom,
+      var(--cat-superficie) 0%,
+      color-mix(in srgb, var(--cat-superficie) 70%, transparent) 45%,
+      color-mix(in srgb, var(--cat-superficie) 0%, transparent) 100%);
 }
 
+/* Acento e invertido llevan texto de otro color encima: el color no puede
+   desaparecer, así que el degradado se queda dentro del mismo tono (más
+   luz arriba, más hondo abajo) y una sombra de su propio color lo funde. */
 .cat-bloque--fondo-acento {
   --cat-texto: var(--cat-sobre-acento);
   --cat-texto-suave: color-mix(in srgb, var(--cat-sobre-acento) 78%, transparent);
   --cat-boton-fondo: var(--cat-sobre-acento);
   --cat-boton-texto: var(--cat-acento);
-  background: var(--cat-acento);
+  background:
+    radial-gradient(110% 80% at 0% 0%, color-mix(in srgb, #fff 16%, transparent), transparent 60%),
+    linear-gradient(160deg, var(--cat-acento) 30%, color-mix(in srgb, var(--cat-acento) 82%, #000) 100%);
+  box-shadow: 0 24px 50px -30px color-mix(in srgb, var(--cat-acento) 80%, transparent);
   color: var(--cat-texto);
 }
 
@@ -335,7 +350,10 @@
   --cat-texto-suave: color-mix(in srgb, var(--cat-sobre-invertido) 72%, transparent);
   --cat-boton-fondo: var(--cat-sobre-invertido);
   --cat-boton-texto: var(--cat-invertido);
-  background: var(--cat-invertido);
+  background:
+    radial-gradient(110% 80% at 0% 0%, color-mix(in srgb, var(--cat-acento) 22%, transparent), transparent 60%),
+    linear-gradient(160deg, var(--cat-invertido) 30%, color-mix(in srgb, var(--cat-invertido) 88%, var(--cat-sobre-invertido)) 100%);
+  box-shadow: 0 24px 50px -30px color-mix(in srgb, var(--cat-invertido) 70%, transparent);
   color: var(--cat-texto);
 }
 
@@ -385,17 +403,58 @@
   white-space: pre-line;
 }
 
+/* Botón del estilo y su precio, lado a lado (o el precio debajo si no
+   cabe). */
 .cat-bloque-accion {
   display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  gap: 8px;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px 14px;
 }
 
 .cat-bloque-precio {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
   color: var(--cat-texto-suave);
-  font-size: 0.86rem;
+  font-size: 0.8rem;
   font-weight: 600;
+  line-height: 1.25;
+}
+
+.cat-bloque-precio strong {
+  color: var(--cat-texto);
+  font-size: 0.95rem;
+  font-weight: 800;
+}
+
+/* El botón del estilo: pastilla con la flecha en su propio círculo y
+   una sombra de su color, para que no sea un rectángulo plano. */
+.cat-boton--estilo {
+  min-height: 48px;
+  padding: 0 6px 0 20px;
+  gap: 12px;
+  border-radius: max(var(--cat-radio-chico) * 2, 12px);
+  box-shadow:
+    0 12px 24px -12px color-mix(in srgb, var(--cat-boton-fondo) 75%, transparent),
+    inset 0 1px 0 rgb(255 255 255 / 0.18);
+  background:
+    linear-gradient(to bottom, rgb(255 255 255 / 0.1), transparent 60%),
+    var(--cat-boton-fondo);
+}
+
+.cat-boton-flecha {
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  border-radius: max(var(--cat-radio-chico) * 2 - 6px, 8px);
+  background: color-mix(in srgb, var(--cat-boton-texto) 16%, transparent);
+  transition: transform 0.2s var(--ease-out);
+}
+
+.cat-boton--estilo:hover .cat-boton-flecha {
+  transform: translateX(2px);
 }
 
 .cat-boton {
@@ -465,7 +524,7 @@
   column-gap: var(--cat-hueco);
 }
 
-.cat-fotos--mosaico > .cat-foto {
+.cat-fotos--mosaico>.cat-foto {
   break-inside: avoid;
   margin-bottom: var(--cat-hueco);
 }
@@ -481,7 +540,7 @@
   grid-template-columns: repeat(3, minmax(0, 1fr));
 }
 
-.cat-fotos--destacada > .cat-foto--grande {
+.cat-fotos--destacada>.cat-foto--grande {
   grid-column: 1 / -1;
 }
 
@@ -497,17 +556,26 @@
   scroll-padding-inline: 16px;
 }
 
+/* Los carriles que se deslizan cortan lo que sobresale: se les da sitio
+   abajo para que la sombra de las fotos no quede recortada. */
+.cat-fotos--carrusel,
+.cat-fotos--tira,
+.cat-proceso {
+  padding-block: 2px 18px;
+  margin-bottom: -16px;
+}
+
 .cat-fotos--carrusel::-webkit-scrollbar,
 .cat-fotos--tira::-webkit-scrollbar {
   display: none;
 }
 
-.cat-fotos--carrusel > .cat-foto {
+.cat-fotos--carrusel>.cat-foto {
   flex: 0 0 min(74%, 320px);
   scroll-snap-align: start;
 }
 
-.cat-fotos--tira > .cat-foto {
+.cat-fotos--tira>.cat-foto {
   flex: 0 0 min(44%, 220px);
   scroll-snap-align: start;
 }
@@ -539,12 +607,30 @@
   cursor: zoom-in;
 }
 
+/* Toda foto tiene relieve, con o sin marco: un filo de luz por dentro (se
+   ve en fondos oscuros) y una sombra suave por fuera (en los claros). Con
+   esquinas rectas queda un mínimo de 4px para que no parezca recortada. */
 .cat-foto-marco {
   position: relative;
   display: block;
   overflow: hidden;
-  border-radius: var(--cat-radio-chico);
+  border-radius: max(var(--cat-radio-chico), 4px);
   background: color-mix(in srgb, var(--cat-texto) 8%, transparent);
+  box-shadow:
+    0 12px 26px -16px rgb(0 0 0 / 0.55),
+    0 2px 5px -2px rgb(0 0 0 / 0.18);
+}
+
+.cat-foto-marco::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  border-radius: inherit;
+  pointer-events: none;
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--cat-texto) 12%, transparent);
+  /* Un velo abajo para que «Lo quiero así» se lea sobre cualquier foto. */
+  background: linear-gradient(to top, rgb(0 0 0 / 0.32), transparent 38%);
 }
 
 .cat-foto-marco .foto {
@@ -620,28 +706,44 @@
   white-space: nowrap;
 }
 
-/* «Lo quiero así»: pastilla sobre la foto, con el icono de responder. */
+/* «Lo quiero así»: pastilla sobre la foto, con el icono de responder.
+   Con texto solo en las fotos grandes; en las demás, un círculo con el
+   icono en la esquina. El área táctil sigue siendo de 40px aunque se vea
+   más pequeño (el ::before invisible la agranda). */
 .cat-quiero {
   position: absolute;
-  right: 8px;
-  bottom: 8px;
+  right: 7px;
+  bottom: 7px;
   z-index: 2;
   display: inline-flex;
   align-items: center;
-  gap: 6px;
-  min-height: 34px;
-  padding: 0 12px;
-  border: 0;
+  gap: 5px;
+  min-height: 28px;
+  padding: 0 10px 0 8px;
+  border: 1px solid rgb(255 255 255 / 0.22);
   border-radius: 999px;
-  background: color-mix(in srgb, #0d0d0f 62%, transparent);
-  backdrop-filter: blur(8px);
-  -webkit-backdrop-filter: blur(8px);
+  background: color-mix(in srgb, #0d0d0f 48%, transparent);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
   color: #fff;
   font-family: var(--font-familyPrincipal);
-  font-size: 0.8rem;
+  font-size: 0.72rem;
   font-weight: 800;
+  white-space: nowrap;
   cursor: pointer;
   transition: background-color 0.18s ease, transform 0.16s var(--ease-out);
+}
+
+.cat-quiero::before {
+  content: '';
+  position: absolute;
+  inset: -6px;
+}
+
+.cat-quiero svg {
+  width: 14px;
+  height: 14px;
+  flex: none;
 }
 
 .cat-quiero:hover {
@@ -654,7 +756,8 @@
 }
 
 .cat-quiero--icono {
-  width: 34px;
+  width: 30px;
+  min-height: 30px;
   padding: 0;
   justify-content: center;
 }
@@ -826,8 +929,7 @@
   grid-auto-flow: column;
   grid-auto-columns: minmax(46%, 1fr);
   gap: var(--cat-hueco);
-  margin: 0 -16px;
-  padding: 0 16px 4px;
+  padding: 2px 16px 18px;
   list-style: none;
   overflow-x: auto;
   scroll-snap-type: x mandatory;
@@ -1096,6 +1198,7 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
+
   .cat-visor,
   .cat-foto-marco .foto,
   .cat-foto--marco-polaroid .cat-foto-abrir {
@@ -1113,11 +1216,9 @@
   --local-barra-fundido: var(--cat-fondo-abajo);
   bottom: 0;
   padding-bottom: calc(var(--local-nav) + 12px + env(safe-area-inset-bottom));
-  background: linear-gradient(
-    to top,
-    var(--cat-fondo-abajo) 0%,
-    var(--cat-fondo-abajo) 52%,
-    color-mix(in srgb, var(--cat-fondo-abajo) 70%, transparent) 70%,
-    color-mix(in srgb, var(--cat-fondo-abajo) 0%, transparent) 100%
-  );
+  background: linear-gradient(to top,
+      var(--cat-fondo-abajo) 0%,
+      var(--cat-fondo-abajo) 52%,
+      color-mix(in srgb, var(--cat-fondo-abajo) 70%, transparent) 70%,
+      color-mix(in srgb, var(--cat-fondo-abajo) 0%, transparent) 100%);
 }
