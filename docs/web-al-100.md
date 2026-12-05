@@ -83,6 +83,8 @@ Leyenda: ✅ hecho · ⬜ pendiente · 🟡 a medias. **F** = front, **B** = bac
 | E2 | F + B | No se puede **reprogramar** una cita (hoy: cancelar y reservar otra). (02-12-2026) | Si se quiere: «Cambiar hora» del cliente reutilizando el flujo de «Proponer otra hora» al revés. | ⬜ |
 | E3 | F + B | Apartados por tipo de local: aviso del día, corriente/planta, formas de pago, portafolio, horario de clases. (02-12-2026) | Sobre `local_secciones` (E1). Detalle en `docs/analisis-frontend-2026-11-25.md`, «Apartados para la ficha». | ⬜ |
 | E4 | F `Busqueda.jsx` | La caja de búsqueda solo busca por nombre. (02-12-2026) | Si los usuarios lo piden: buscar también por servicio («corte», «uñas») en el servidor. | ⬜ |
+| E5 | F + B | Los locales de trabajo visual (tatuajes, uñas, cejas…) no pueden **enseñar sus trabajos**. (04-12-2026) | **Catálogo** del local, en lluvia de ideas: botón fijo bien visible en la ficha; tipos de bloque (antes/después, estilo con texto, galería); el dueño lo ordena y lo diseña dentro de unos límites; al reservar, el cliente marca una foto como referencia (igual que al responder un mensaje en WhatsApp). Concreta el «portafolio» de E3. | 🟡 Fase 1 de la web hecha con datos de prueba (05-12-2026); falta 🛠️ backend (020) y Fase 2 |
+| E6 | F + B | Idea para una V3 o posterior: **red social de trabajos**. (04-12-2026) | Un muro con los trabajos de todos los catálogos: seguir locales, guardar fotos, explorar por estilo y reservar desde la foto. Se construye sobre E5. | ⬜ |
 
 ## Fuera de esta lista (no es código, pero bloquea)
 
@@ -97,6 +99,21 @@ Leyenda: ✅ hecho · ⬜ pendiente · 🟡 a medias. **F** = front, **B** = bac
 ## Historial de cambios
 
 Del más nuevo al más viejo.
+
+### 05-12-2026 · Catálogo de trabajos, Fase 1 en la web (solo front, datos de prueba) — el backend aún no se toca
+
+**Qué pasaba.** Los locales de trabajo visual (tatuajes, uñas, cejas, pelo) no podían enseñar sus trabajos, y el cliente no tenía forma de decir «quiero esto» al reservar.
+
+**Qué se hizo (solo web, sin commit todavía).** Todo el plan está en `docs/catalogo.md`:
+- Página nueva `/local/:id/catalogo` con portada, galerías (6 disposiciones, 5 marcos), antes/después con línea deslizante, bloques de estilo y de proceso, y visor grande.
+- El **esquema** del diseño (`src/utils/catalogo.js`): listas cerradas de opciones; lo que no está en la lista se descarta. Probado en `src/utils/catalogo.test.js` (HTML, colores raros, URLs ajenas y contraste del texto).
+- Ficha del local: pestaña y sección «Trabajos». Descubre: insignia «N trabajos».
+- «Lo quiero así»: la reserva de servicios lleva `?ref=<foto>`, enseña la foto citada como en WhatsApp, deja elegir otra del catálogo, y la cita la guarda. Sale en Mis citas y en la cita del panel del dueño.
+- Datos de prueba en `src/data/trabajosDemo.js` (5 locales, cada uno con un ambiente). Panel «Probar diseño», solo en la demo, para cambiar ambiente, fondo, color, tipografía y cada bloque en vivo.
+
+**🛠️ Lo que le toca al backend (pendiente):** migración `020Catalogo.sql` (tablas `catalogos`, `catalogo_bloques`, `catalogo_fotos`, `catalogo_denuncias`, `cita_referencias`), rutas del catálogo, y que `POST /api/citas/servicios` valide y guarde `referencias`. Detalle en `docs/catalogo.md` §3 y §5. **Hoy la web ya manda `referencias` y el servidor actual lo ignora sin fallar** (el controlador solo lee los campos que conoce).
+
+**Cómo se comprobó.** `eslint src` sin errores; 91 pruebas pasan; recorrido en el navegador (modo demo, móvil): ficha → catálogo → «Lo quiero así» → reserva → Mis citas con la foto; panel de pruebas cambiando el ambiente.
 
 ### 02-12-2026 · Grupo A: búsqueda, cercanos, favoritos y contacto contra el servidor; fuera las opiniones inventadas
 

@@ -1,0 +1,143 @@
+.tira-trabajos {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+/* Una grande a la izquierda (2 filas) y cuatro pequeñas en 2×2. */
+.tira-trabajos-rejilla {
+  display: grid;
+  grid-template-columns: 2fr 1fr 1fr;
+  grid-template-rows: repeat(2, 1fr);
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  aspect-ratio: 2 / 1;
+}
+
+.tira-trabajos-item {
+  min-width: 0;
+  min-height: 0;
+}
+
+.tira-trabajos-item--grande {
+  grid-row: 1 / 3;
+}
+
+/* Con 3 fotos la tercera ocupa la columna de la derecha entera. */
+.tira-trabajos-item:nth-child(3):last-child {
+  grid-row: 1 / 3;
+}
+
+/* Con 4, la última ocupa la fila de abajo entera. */
+.tira-trabajos-item:nth-child(4):last-child {
+  grid-column: 2 / 4;
+}
+
+.tira-trabajos-item:nth-child(2):last-child {
+  grid-column: 2 / 4;
+  grid-row: 1 / 3;
+}
+
+.tira-trabajos-foto {
+  position: relative;
+  display: block;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  border-radius: 14px;
+  background: rgb(var(--tinte) / 0.06);
+}
+
+.tira-trabajos-item--grande .tira-trabajos-foto {
+  border-radius: 18px;
+}
+
+.tira-trabajos-foto .foto {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  transition: transform 0.45s var(--ease-out);
+}
+
+.tira-trabajos-foto:hover .foto {
+  transform: scale(1.04);
+}
+
+.tira-trabajos-foto:focus-visible {
+  outline: 2px solid var(--primary-color);
+  outline-offset: 2px;
+}
+
+.tira-trabajos-mas {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  background: rgb(10 12 11 / 0.55);
+  color: #fff;
+  font-family: var(--font-familyDrink);
+  font-size: 1.35rem;
+  font-weight: 700;
+}
+
+.tira-trabajos-titulo {
+  position: absolute;
+  left: 10px;
+  bottom: 10px;
+  max-width: calc(100% - 20px);
+  overflow: hidden;
+  padding: 4px 10px;
+  border-radius: 999px;
+  background: rgb(10 12 11 / 0.6);
+  backdrop-filter: blur(6px);
+  -webkit-backdrop-filter: blur(6px);
+  color: #fff;
+  font-size: 0.76rem;
+  font-weight: 700;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.tira-trabajos-boton {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 48px;
+  border-radius: 14px;
+  border: 1px solid rgb(var(--tinte) / calc(0.12 * var(--tinte-fuerza)));
+  background: var(--tarjeta-fondo);
+  color: var(--fonts-color-primary);
+  font-family: var(--font-familyPrincipal);
+  font-size: 0.95rem;
+  font-weight: 800;
+  text-decoration: none;
+  transition: border-color 0.2s ease;
+}
+
+.tira-trabajos-boton:hover {
+  border-color: var(--primary-color);
+}
+
+.tira-trabajos-boton svg {
+  color: var(--primary-texto);
+  transition: transform 0.2s var(--ease-out);
+}
+
+.tira-trabajos-boton:hover svg {
+  transform: translateX(3px);
+}
+
+.tira-trabajos-boton:focus-visible {
+  outline: 2px solid var(--primary-color);
+  outline-offset: 2px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .tira-trabajos-foto .foto,
+  .tira-trabajos-boton svg {
+    transition: none;
+  }
+}

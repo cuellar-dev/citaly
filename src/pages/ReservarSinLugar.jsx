@@ -19,6 +19,9 @@ import ReservaShell, {
 import PasoFechaHora from '../components/Reserva/PasoFechaHora.jsx'
 import ServicioItem from '../components/ServicioItem/ServicioItem.jsx'
 import TalyMomento from '../components/Taly/TalyMomento.jsx'
+import { useCatalogo } from '../services/catalogo.js'
+import { fotoDelCatalogo, trabajosDe } from '../utils/catalogo.js'
+import { BotonElegirReferencia, CitaReferencia, SelectorReferencia } from '../components/Catalogo/CitaReferencia.jsx'
 import '../components/Reserva/reserva.css'
 
 function formatearPrecio(precio) {
@@ -72,6 +75,13 @@ function ReservarSinLugar() {
     const pedidos = new Set((searchParams.get('servicio') ?? '').split(',').filter(Boolean))
     return (local?.servicios ?? []).filter((s) => pedidos.has(s.id)).map((s) => s.nombre)
   })
+  /* «Lo quiero así» (docs/catalogo.md §3): ?ref=<fotoId> llega desde el
+     catálogo. Solo vale una foto de ESTE local; si no existe, se ignora. */
+  const { catalogo } = useCatalogo(id)
+  const [refId, setRefId] = useState(() => searchParams.get('ref'))
+  const [eligiendoRef, setEligiendoRef] = useState(false)
+  const referencia = fotoDelCatalogo(catalogo, refId)
+  const fotosParaReferencia = trabajosDe(catalogo)
   const [confirmada, setConfirmada] = useState(false)
   const refServicios = useRef(null)
   const refFecha = useRef(null)
@@ -194,6 +204,7 @@ function ReservarSinLugar() {
           fecha: format(reserva.fecha, 'yyyy-MM-dd'),
           horario: reserva.horario,
           serviciosIds: serviciosElegidos.map((s) => s.id),
+          referencias: referencia ? [referencia.id] : [],
         })
         setServiciosSeleccionados([])
         reserva.reiniciarFechaYHora()
@@ -222,6 +233,8 @@ function ReservarSinLugar() {
       })),
       precioTotal,
       demoraMinutos,
+      /* Copia de la foto: si el dueño la borra, la cita la conserva. */
+      referencias: referencia ? [{ fotoId: referencia.id, url: referencia.url, texto: referencia.titulo || null }] : [],
       estadoReserva: 0,
       creadaEn: new Date().toISOString(),
     })
@@ -267,6 +280,31 @@ function ReservarSinLugar() {
         />
       }
     >
+      {referencia ? (
+        <CitaReferencia
+          foto={referencia}
+          onQuitar={() => setRefId(null)}
+          onCambiar={fotosParaReferencia.length > 1 ? () => setEligiendoRef(true) : undefined}
+        />
+      ) : fotosParaReferencia.length ? (
+        <BotonElegirReferencia onClick={() => setEligiendoRef(true)} />
+      ) : null}
+
+      {eligiendoRef ? (
+        <SelectorReferencia
+          fotos={fotosParaReferencia}
+          elegida={refId}
+          onCerrar={() => setEligiendoRef(false)}
+          onElegir={(foto) => {
+            setRefId(foto.id)
+            setEligiendoRef(false)
+            /* Si la foto tiene servicio y aún no hay nada marcado, se marca. */
+            const servicio = serviciosDisponibles.find((s) => s.id === foto.servicioId)
+            if (servicio && !serviciosSeleccionados.length) setServiciosSeleccionados([servicio.nombre])
+          }}
+        />
+      ) : null}
+
       <BloqueReserva
         anclaRef={refServicios}
         numero={1}
@@ -326,6 +364,7 @@ function ReservarSinLugar() {
                 : null,
             },
             { etiqueta: 'Cuándo', valor: fechaTexto },
+            ...(referencia ? [{ etiqueta: 'Referencia', valor: referencia.titulo || 'Foto del catálogo' }] : []),
             { etiqueta: 'Demora', valor: formatearDemora(demoraMinutos) },
             {
               etiqueta: 'Total',

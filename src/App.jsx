@@ -11,6 +11,7 @@ import {
   Auth,
   Ayuda,
   Busqueda,
+  CatalogoLocal,
   SeccionDescubre,
   CompartirNegocio,
   CompletarLocal,
@@ -125,6 +126,8 @@ function App() {
           <Route path="buscar" element={<Busqueda />} />
           <Route path="buscar/seccion/:clave" element={<SeccionDescubre />} />
           <Route path="local/:id" element={<DetalleLocal />} />
+          {/* Catálogo de trabajos (docs/catalogo.md): público, se comparte. */}
+          <Route path="local/:id/catalogo" element={<CatalogoLocal />} />
           {/* Con cuenta: reservar, Mis citas, Mi negocio y avisos. Sin ella, a /auth. */}
           <Route path="local/:id/reservar" element={<RequiereSesion><ReservarConLugarPage /></RequiereSesion>} />
           <Route path="local/:id/reservar-cita" element={<RequiereSesion><ReservarSinLugarPage /></RequiereSesion>} />

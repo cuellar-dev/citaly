@@ -136,7 +136,7 @@ function MisCitas() {
     return props.esLugar ? (
       <CitaLugar {...props} {...handlers} />
     ) : (
-      <CitaServicio {...props} {...handlers} />
+      <CitaServicio {...props} {...handlers} referencia={cita.referencias?.[0] ?? null} />
     )
   }
 

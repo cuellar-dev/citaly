@@ -5,6 +5,7 @@ import { Check, ChevronDown, Clock, Hourglass, MessageCircle, Phone, Scissors, U
 import { HORA_PROPUESTA, PENDIENTE, claveEstadoReserva, textoEstadoReserva } from '../../utils/estadosCita.js'
 import { diaEnFrase, horaCorta } from '../../utils/proponerHora.js'
 import ProponerHora from './ProponerHora.jsx'
+import { CitaReferencia } from '../Catalogo/CitaReferencia.jsx'
 import './citaDueno.css'
 
 gsap.registerPlugin(useGSAP)
@@ -47,6 +48,8 @@ function CitaDueno({
   diasProponer,
   onProponer,
   onRetirarPropuesta,
+  /* «Lo quiero así» (docs/catalogo.md §3): la foto que eligió el cliente. */
+  referencias = [],
 }) {
   const [abierta, setAbierta] = useState(false)
   const [proponiendo, setProponiendo] = useState(false)
@@ -131,6 +134,7 @@ function CitaDueno({
                 <>
                   {linea}
                   {duracionTexto && <span className="cita-dueno-linea-extra"> · {duracionTexto}</span>}
+                  {referencias[0]?.url && <span className="cita-dueno-linea-extra"> · con foto</span>}
                 </>
               )}
             </span>
@@ -224,6 +228,8 @@ function CitaDueno({
             </div>
           </div>
         )}
+
+        {referencias[0]?.url && <CitaReferencia foto={referencias[0]} etiqueta={`${nombre} lo quiere así`} compacta />}
 
         <dl className="cita-dueno-datos">
           <div>

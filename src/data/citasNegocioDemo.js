@@ -40,13 +40,17 @@ function hhmm(minutos) {
   return `${String(Math.floor(minutos / 60)).padStart(2, '0')}:${String(minutos % 60).padStart(2, '0')}`
 }
 
+/* «Lo quiero así»: dos clientas reservaron desde una foto del catálogo. */
+const REF_UNAS = { fotoId: 'dn-almendra', url: 'https://images.unsplash.com/photo-1612887390768-fb02affea7a6?q=80&w=400&auto=format&fit=crop', texto: 'Almendra rosa' }
+const REF_PELO = { fotoId: 'gs-ondas', url: 'https://images.unsplash.com/photo-1522337360788-8b13dee7a37e?q=80&w=400&auto=format&fit=crop', texto: 'Ondas al agua' }
+
 function citasHoy(fecha, creadaEn) {
   const base = { fecha, esLugar: false, creadaEn }
   return [
-    { ...base, id: 'hoy-1', horario: '09:00', cliente: 'Lisandra Pérez', telefono: '+53 5412 9083', linea: 'Manicura', duracion: 40, precio: 250, estadoReserva: PENDIENTE },
+    { ...base, id: 'hoy-1', horario: '09:00', cliente: 'Lisandra Pérez', telefono: '+53 5412 9083', linea: 'Manicura', duracion: 40, precio: 250, estadoReserva: PENDIENTE, referencias: [REF_UNAS] },
     { ...base, id: 'hoy-2', horario: '10:30', cliente: 'Yosvany Morales', telefono: '+53 5284 1802', linea: 'Corte caballero', duracion: 30, precio: 300, estadoReserva: CONFIRMADA },
     { ...base, id: 'hoy-3', horario: '10:30', cliente: 'Dayana Ruiz', telefono: '+53 5367 2241', linea: 'Tinte completo', duracion: 120, precio: 1200, estadoReserva: POR_TI },
-    { ...base, id: 'hoy-4', horario: '12:00', cliente: 'Gretel Rodríguez', telefono: '+53 5340 7711', linea: 'Corte dama', duracion: 45, precio: 450, estadoReserva: PENDIENTE },
+    { ...base, id: 'hoy-4', horario: '12:00', cliente: 'Gretel Rodríguez', telefono: '+53 5340 7711', linea: 'Corte dama', duracion: 45, precio: 450, estadoReserva: PENDIENTE, referencias: [REF_PELO] },
     { ...base, id: 'hoy-5', horario: '13:30', cliente: 'Ernesto Báez', telefono: '+53 5590 1276', linea: 'Corte caballero', duracion: 30, precio: 300, estadoReserva: CANCELADA },
     { ...base, id: 'hoy-6', horario: '15:00', cliente: 'Dr. Carlos V.', linea: 'Corte caballero', duracion: 30, precio: 300, estadoReserva: CONFIRMADA },
     { ...base, id: 'hoy-7', horario: '16:30', cliente: 'Mairelys Soto', telefono: '+53 5221 6604', linea: 'Corte dama', duracion: 45, precio: 450, estadoReserva: POR_TI },

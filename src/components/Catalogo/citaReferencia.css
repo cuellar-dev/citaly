@@ -1,0 +1,287 @@
+/* La referencia citada «como en WhatsApp». Colores de la app. */
+
+.cita-ref {
+  position: relative;
+  display: flex;
+  align-items: stretch;
+  gap: 12px;
+  padding: 8px 8px 8px 0;
+  overflow: hidden;
+  border-radius: 14px;
+  background: rgb(var(--tinte) / calc(0.06 * var(--tinte-fuerza)));
+  animation: cita-ref-entra 0.28s var(--ease-out) both;
+}
+
+.cita-ref-barra {
+  flex: none;
+  width: 4px;
+  border-radius: 0 4px 4px 0;
+  background: var(--primary-color);
+}
+
+.cita-ref-textos {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 3px;
+  min-width: 0;
+  padding: 4px 0;
+}
+
+.cita-ref-etiqueta {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  color: var(--primary-texto);
+  font-size: 0.8rem;
+  font-weight: 800;
+}
+
+.cita-ref-titulo {
+  overflow: hidden;
+  color: var(--fonts-color-primary);
+  font-size: 0.92rem;
+  font-weight: 600;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.cita-ref-cambiar {
+  align-self: flex-start;
+  padding: 2px 0;
+  border: 0;
+  background: none;
+  color: var(--fonts-color-primary-weak);
+  font: inherit;
+  font-size: 0.8rem;
+  font-weight: 700;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  cursor: pointer;
+}
+
+.cita-ref-foto {
+  flex: none;
+  width: 64px;
+  height: 64px;
+  overflow: hidden;
+  border-radius: 10px;
+}
+
+.cita-ref-foto .foto {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.cita-ref-quitar {
+  position: absolute;
+  top: 6px;
+  right: 6px;
+  display: grid;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  border: 0;
+  border-radius: 50%;
+  background: rgb(10 12 11 / 0.6);
+  color: #fff;
+  cursor: pointer;
+}
+
+.cita-ref--compacta {
+  padding: 5px 5px 5px 0;
+  gap: 10px;
+  border-radius: 12px;
+  animation: none;
+}
+
+.cita-ref--compacta .cita-ref-foto {
+  width: 42px;
+  height: 42px;
+  border-radius: 8px;
+}
+
+.cita-ref--compacta .cita-ref-etiqueta {
+  font-size: 0.74rem;
+}
+
+.cita-ref--compacta .cita-ref-titulo {
+  font-size: 0.84rem;
+}
+
+.cita-ref-quitar:focus-visible,
+.cita-ref-cambiar:focus-visible,
+.cita-ref-elegir:focus-visible,
+.cita-ref-hoja-foto:focus-visible,
+.cita-ref-hoja-cerrar:focus-visible {
+  outline: 2px solid var(--primary-color);
+  outline-offset: 2px;
+}
+
+/* Botón para elegir del catálogo */
+.cita-ref-elegir {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  padding: 12px 14px;
+  border: 1px dashed rgb(var(--tinte) / calc(0.22 * var(--tinte-fuerza)));
+  border-radius: 14px;
+  background: transparent;
+  color: var(--fonts-color-primary);
+  font-family: var(--font-familyPrincipal);
+  text-align: left;
+  cursor: pointer;
+  transition: border-color 0.2s ease;
+}
+
+.cita-ref-elegir:hover {
+  border-color: var(--primary-color);
+}
+
+.cita-ref-elegir svg {
+  flex: none;
+  color: var(--primary-texto);
+}
+
+.cita-ref-elegir span {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.cita-ref-elegir strong {
+  font-size: 0.92rem;
+}
+
+.cita-ref-elegir small {
+  color: var(--fonts-color-primary-weak);
+  font-size: 0.8rem;
+  line-height: 1.35;
+}
+
+/* Hoja del selector */
+.cita-ref-hoja-zona {
+  position: fixed;
+  inset: 0;
+  z-index: 1000;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+}
+
+.cita-ref-hoja-velo {
+  position: absolute;
+  inset: 0;
+  border: 0;
+  background: rgb(var(--velo-modal) / calc(0.6 * var(--velo-alfa)));
+}
+
+.cita-ref-hoja {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  width: min(100%, 560px);
+  max-height: 80dvh;
+  border-radius: 22px 22px 0 0;
+  background: var(--background-color-secondary);
+  color: var(--fonts-color-primary);
+  font-family: var(--font-familyPrincipal);
+  animation: cita-ref-sube 0.26s var(--ease-out) both;
+}
+
+.cita-ref-hoja-cabecera {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 16px 12px 10px 20px;
+}
+
+.cita-ref-hoja-cabecera h2 {
+  margin: 0;
+  font-family: var(--font-familyDrink);
+  font-size: 1.2rem;
+}
+
+.cita-ref-hoja-cerrar {
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  border: 0;
+  border-radius: 50%;
+  background: rgb(var(--tinte) / 0.06);
+  color: inherit;
+  cursor: pointer;
+}
+
+.cita-ref-hoja-fotos {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 6px;
+  margin: 0;
+  padding: 0 14px calc(18px + env(safe-area-inset-bottom));
+  list-style: none;
+  overflow-y: auto;
+}
+
+.cita-ref-hoja-foto {
+  position: relative;
+  display: block;
+  width: 100%;
+  aspect-ratio: 1;
+  padding: 0;
+  overflow: hidden;
+  border: 0;
+  border-radius: 12px;
+  cursor: pointer;
+}
+
+.cita-ref-hoja-foto .foto {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.cita-ref-hoja-foto span {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  overflow: hidden;
+  padding: 14px 6px 5px;
+  background: linear-gradient(transparent, rgb(0 0 0 / 0.65));
+  color: #fff;
+  font-size: 0.7rem;
+  font-weight: 700;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.cita-ref-hoja-foto--elegida {
+  outline: 3px solid var(--primary-color);
+  outline-offset: -3px;
+}
+
+@keyframes cita-ref-entra {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+}
+
+@keyframes cita-ref-sube {
+  from {
+    transform: translateY(30px);
+    opacity: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .cita-ref,
+  .cita-ref-hoja {
+    animation: none;
+  }
+}

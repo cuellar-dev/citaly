@@ -1,0 +1,1123 @@
+/* Catálogo de trabajos (docs/catalogo.md §4).
+
+   Todo sale de variables que pone varsAmbiente() (utils/catalogo.js) y de
+   clases con nombres de las listas cerradas. Nada del dueño llega aquí sin
+   pasar por esas listas.
+
+   --cat-fondo, --cat-fondo-color, --cat-superficie, --cat-texto,
+   --cat-texto-suave, --cat-linea, --cat-acento, --cat-sobre-acento,
+   --cat-invertido, --cat-sobre-invertido */
+
+.catalogo {
+  --cat-radio: 14px;
+  --cat-radio-chico: 10px;
+  --cat-hueco: 10px;
+  --cat-entre: 44px;
+  --cat-f-titulo: var(--font-familyDrink);
+  --cat-f-texto: var(--font-familyPrincipal);
+  --cat-peso-titulo: 700;
+  --cat-titulo-transform: none;
+  --cat-titulo-tracking: -0.015em;
+  --cat-titulo-estilo: normal;
+  --cat-boton-fondo: var(--cat-acento);
+  --cat-boton-texto: var(--cat-sobre-acento);
+
+  position: relative;
+  min-height: 100dvh;
+  padding-bottom: 150px;
+  background: var(--cat-fondo);
+  background-attachment: fixed;
+  color: var(--cat-texto);
+  font-family: var(--cat-f-texto);
+  color-scheme: light;
+}
+
+.catalogo--oscuro {
+  color-scheme: dark;
+}
+
+/* ---------- Tipografías ---------- */
+
+.catalogo--tipo-moderna {
+  --cat-f-titulo: var(--font-familyDrink);
+}
+
+.catalogo--tipo-redonda {
+  --cat-f-titulo: var(--font-familyPrincipal);
+  --cat-titulo-tracking: -0.01em;
+}
+
+.catalogo--tipo-editorial {
+  --cat-f-titulo: Georgia, 'Times New Roman', serif;
+  --cat-f-texto: Georgia, 'Times New Roman', serif;
+  --cat-peso-titulo: 400;
+  --cat-titulo-tracking: -0.02em;
+}
+
+.catalogo--tipo-elegante {
+  --cat-f-titulo: Didot, 'Bodoni 72', 'Bodoni MT', 'Playfair Display', Georgia, serif;
+  --cat-peso-titulo: 400;
+  --cat-titulo-estilo: italic;
+  --cat-titulo-tracking: -0.01em;
+}
+
+.catalogo--tipo-maquina {
+  --cat-f-titulo: ui-monospace, 'Cascadia Mono', 'Courier New', monospace;
+  --cat-f-texto: ui-monospace, 'Cascadia Mono', 'Courier New', monospace;
+  --cat-peso-titulo: 600;
+  --cat-titulo-transform: uppercase;
+  --cat-titulo-tracking: 0.04em;
+}
+
+.catalogo--tipo-tinta {
+  --cat-f-titulo: var(--font-familyDrink);
+  --cat-peso-titulo: 900;
+  --cat-titulo-transform: uppercase;
+  --cat-titulo-tracking: -0.02em;
+}
+
+/* ---------- Esquinas y separación ---------- */
+
+.catalogo--esquinas-rectas {
+  --cat-radio: 0px;
+  --cat-radio-chico: 0px;
+}
+
+.catalogo--esquinas-redondas {
+  --cat-radio: 26px;
+  --cat-radio-chico: 18px;
+}
+
+.catalogo--sep-compacta {
+  --cat-hueco: 4px;
+  --cat-entre: 28px;
+}
+
+.catalogo--sep-aireada {
+  --cat-hueco: 16px;
+  --cat-entre: 64px;
+}
+
+/* ---------- Cabecera de la página ---------- */
+
+.cat-barra {
+  position: sticky;
+  top: 0;
+  z-index: 30;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: max(8px, env(safe-area-inset-top)) 10px 8px;
+  background: color-mix(in srgb, var(--cat-fondo-color) 78%, transparent);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  border-bottom: 1px solid var(--cat-linea);
+}
+
+.cat-barra-titulo {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  line-height: 1.15;
+}
+
+.cat-barra-titulo strong {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-family: var(--cat-f-titulo);
+  font-weight: var(--cat-peso-titulo);
+  font-style: var(--cat-titulo-estilo);
+  font-size: 1.02rem;
+}
+
+.cat-barra-titulo small {
+  color: var(--cat-texto-suave);
+  font-size: 0.78rem;
+  font-weight: 600;
+}
+
+.cat-icono {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 42px;
+  height: 42px;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  color: var(--cat-texto);
+  cursor: pointer;
+  text-decoration: none;
+}
+
+.cat-icono:hover {
+  background: color-mix(in srgb, var(--cat-texto) 8%, transparent);
+}
+
+.cat-icono:focus-visible,
+.cat-foto-abrir:focus-visible,
+.cat-quiero:focus-visible,
+.cat-boton:focus-visible,
+.cat-enlace:focus-visible,
+.cat-portada-foto:focus-visible {
+  outline: 2px solid var(--cat-acento);
+  outline-offset: 2px;
+}
+
+/* ---------- Portada ---------- */
+
+.cat-portada {
+  /* Alto del fundido de la foto al color del fondo del dueño. */
+  --cat-fundido: clamp(70px, 16vh, 130px);
+  position: relative;
+  display: grid;
+  max-width: 960px;
+  margin: 0 auto;
+  min-height: min(68vh, 560px);
+  overflow: hidden;
+  /* La portada no acaba en seco: foto y velo se desvanecen juntos y dejan ver
+     el fondo que eligió el dueño (liso, degradado, textura o foto). */
+  -webkit-mask-image: linear-gradient(to bottom, #000 calc(100% - var(--cat-fundido)), rgb(0 0 0 / 0.55) calc(100% - var(--cat-fundido) * 0.45), transparent 100%);
+  mask-image: linear-gradient(to bottom, #000 calc(100% - var(--cat-fundido)), rgb(0 0 0 / 0.55) calc(100% - var(--cat-fundido) * 0.45), transparent 100%);
+}
+
+.cat-portada-foto {
+  grid-area: 1 / 1;
+  position: relative;
+  padding: 0;
+  border: 0;
+  background: #111;
+  cursor: zoom-in;
+}
+
+.cat-portada-foto .foto {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.cat-portada-texto {
+  grid-area: 1 / 1;
+  z-index: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 28px 22px;
+  color: #fff;
+  pointer-events: none;
+  text-shadow: 0 1px 18px rgb(0 0 0 / 0.35);
+}
+
+.cat-portada::after {
+  content: '';
+  grid-area: 1 / 1;
+  pointer-events: none;
+  background: linear-gradient(to top, rgb(0 0 0 / 0.68) 0%, rgb(0 0 0 / 0.1) 55%, transparent 100%);
+}
+
+.cat-portada--arriba .cat-portada-texto {
+  align-self: start;
+}
+
+.cat-portada--arriba::after {
+  background: linear-gradient(to bottom, rgb(0 0 0 / 0.66) 0%, rgb(0 0 0 / 0.08) 55%, transparent 100%);
+}
+
+.cat-portada--centro .cat-portada-texto {
+  align-self: center;
+  align-items: center;
+  text-align: center;
+}
+
+.cat-portada--centro::after {
+  background: rgb(0 0 0 / 0.38);
+}
+
+.cat-portada--abajo .cat-portada-texto {
+  align-self: end;
+  /* La frase queda sobre la foto, encima del fundido. */
+  padding-bottom: var(--cat-fundido);
+}
+
+.cat-portada-nombre {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 0.78rem;
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+}
+
+.cat-portada-nombre::before {
+  content: '';
+  width: 22px;
+  height: 2px;
+  background: var(--cat-acento);
+}
+
+.cat-portada-frase {
+  max-width: 18ch;
+  margin: 0;
+  font-family: var(--cat-f-titulo);
+  font-weight: var(--cat-peso-titulo);
+  font-style: var(--cat-titulo-estilo);
+  font-size: clamp(2rem, 8vw, 3.4rem);
+  line-height: 1.02;
+  letter-spacing: var(--cat-titulo-tracking);
+  text-transform: var(--cat-titulo-transform);
+  text-wrap: balance;
+}
+
+/* ---------- Bloques ---------- */
+
+.cat-bloques {
+  display: flex;
+  flex-direction: column;
+  gap: var(--cat-entre);
+  max-width: 760px;
+  margin: 0 auto;
+  padding: calc(var(--cat-entre) * 0.7) 16px 0;
+}
+
+.cat-bloque {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  min-width: 0;
+}
+
+.cat-bloque--ancho-completo {
+  margin-inline: -16px;
+}
+
+.cat-bloque--ancho-completo > .cat-bloque-cabecera,
+.cat-bloque--ancho-completo > .cat-bloque-accion,
+.cat-bloque--ancho-completo > .cat-ad > .cat-ad-acciones {
+  padding-inline: 16px;
+}
+
+@media (min-width: 800px) {
+  .cat-bloque--ancho-completo {
+    margin-inline: calc((760px - min(100vw, 960px)) / 2 + 16px);
+  }
+}
+
+/* Fondos de bloque: tarjeta, acento o invertido. Dentro se recalculan
+   texto y botón para que todo se siga leyendo. */
+.cat-bloque--fondo-superficie,
+.cat-bloque--fondo-acento,
+.cat-bloque--fondo-invertido {
+  padding: 22px 16px;
+  border-radius: var(--cat-radio);
+}
+
+.cat-bloque--fondo-superficie {
+  background: var(--cat-superficie);
+  box-shadow: 0 1px 0 var(--cat-linea), 0 18px 40px -28px rgb(0 0 0 / 0.35);
+}
+
+.cat-bloque--fondo-acento {
+  --cat-texto: var(--cat-sobre-acento);
+  --cat-texto-suave: color-mix(in srgb, var(--cat-sobre-acento) 78%, transparent);
+  --cat-boton-fondo: var(--cat-sobre-acento);
+  --cat-boton-texto: var(--cat-acento);
+  background: var(--cat-acento);
+  color: var(--cat-texto);
+}
+
+.cat-bloque--fondo-invertido {
+  --cat-texto: var(--cat-sobre-invertido);
+  --cat-texto-suave: color-mix(in srgb, var(--cat-sobre-invertido) 72%, transparent);
+  --cat-boton-fondo: var(--cat-sobre-invertido);
+  --cat-boton-texto: var(--cat-invertido);
+  background: var(--cat-invertido);
+  color: var(--cat-texto);
+}
+
+.cat-bloque-cabecera {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.cat-bloque--alinear-centro .cat-bloque-cabecera,
+.cat-bloque--alinear-centro .cat-bloque-accion {
+  align-items: center;
+  text-align: center;
+}
+
+.cat-bloque-etiqueta {
+  color: var(--cat-acento);
+  font-size: 0.72rem;
+  font-weight: 800;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+}
+
+.cat-bloque--fondo-acento .cat-bloque-etiqueta,
+.cat-bloque--fondo-invertido .cat-bloque-etiqueta {
+  color: var(--cat-texto-suave);
+}
+
+.cat-bloque-titulo {
+  margin: 0;
+  font-family: var(--cat-f-titulo);
+  font-weight: var(--cat-peso-titulo);
+  font-style: var(--cat-titulo-estilo);
+  font-size: clamp(1.6rem, 6vw, 2.3rem);
+  line-height: 1.05;
+  letter-spacing: var(--cat-titulo-tracking);
+  text-transform: var(--cat-titulo-transform);
+  text-wrap: balance;
+}
+
+.cat-bloque-texto {
+  max-width: 52ch;
+  margin: 0;
+  color: var(--cat-texto-suave);
+  font-size: 0.98rem;
+  line-height: 1.55;
+  white-space: pre-line;
+}
+
+.cat-bloque-accion {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 8px;
+}
+
+.cat-bloque-precio {
+  color: var(--cat-texto-suave);
+  font-size: 0.86rem;
+  font-weight: 600;
+}
+
+.cat-boton {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 46px;
+  padding: 0 22px;
+  border: 0;
+  border-radius: max(var(--cat-radio-chico), 4px);
+  background: var(--cat-boton-fondo);
+  color: var(--cat-boton-texto);
+  font-family: var(--cat-f-texto);
+  font-size: 0.98rem;
+  font-weight: 800;
+  cursor: pointer;
+  transition: transform 0.16s var(--ease-out), filter 0.16s ease;
+}
+
+.cat-boton:hover {
+  filter: brightness(1.06);
+}
+
+.cat-boton:active {
+  transform: scale(0.97);
+}
+
+.cat-boton--grande {
+  min-height: 52px;
+  padding: 0 26px;
+  font-size: 1.04rem;
+}
+
+.cat-enlace {
+  padding: 6px 2px;
+  border: 0;
+  background: none;
+  color: var(--cat-texto-suave);
+  font: inherit;
+  font-size: 0.88rem;
+  font-weight: 700;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  cursor: pointer;
+}
+
+/* ---------- Fotos ---------- */
+
+.cat-fotos {
+  display: grid;
+  gap: var(--cat-hueco);
+}
+
+.cat-fotos--cuadricula2 {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.cat-fotos--cuadricula3 {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
+/* Mosaico: columnas tipo Pinterest, cada foto con su altura natural. */
+.cat-fotos--mosaico {
+  display: block;
+  columns: 2;
+  column-gap: var(--cat-hueco);
+}
+
+.cat-fotos--mosaico > .cat-foto {
+  break-inside: avoid;
+  margin-bottom: var(--cat-hueco);
+}
+
+@media (min-width: 640px) {
+  .cat-fotos--mosaico {
+    columns: 3;
+  }
+}
+
+/* La primera grande, el resto en fila de 3. */
+.cat-fotos--destacada {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
+.cat-fotos--destacada > .cat-foto--grande {
+  grid-column: 1 / -1;
+}
+
+.cat-fotos--carrusel,
+.cat-fotos--tira {
+  display: flex;
+  overflow-x: auto;
+  scroll-snap-type: x mandatory;
+  scrollbar-width: none;
+  overscroll-behavior-x: contain;
+  margin-inline: -16px;
+  padding-inline: 16px;
+  scroll-padding-inline: 16px;
+}
+
+.cat-fotos--carrusel::-webkit-scrollbar,
+.cat-fotos--tira::-webkit-scrollbar {
+  display: none;
+}
+
+.cat-fotos--carrusel > .cat-foto {
+  flex: 0 0 min(74%, 320px);
+  scroll-snap-align: start;
+}
+
+.cat-fotos--tira > .cat-foto {
+  flex: 0 0 min(44%, 220px);
+  scroll-snap-align: start;
+}
+
+.cat-bloque--fondo-superficie .cat-fotos--carrusel,
+.cat-bloque--fondo-acento .cat-fotos--carrusel,
+.cat-bloque--fondo-invertido .cat-fotos--carrusel,
+.cat-bloque--fondo-superficie .cat-fotos--tira,
+.cat-bloque--fondo-acento .cat-fotos--tira,
+.cat-bloque--fondo-invertido .cat-fotos--tira {
+  margin-inline: -16px;
+}
+
+.cat-foto {
+  position: relative;
+  min-width: 0;
+  margin: 0;
+}
+
+.cat-foto-abrir {
+  display: block;
+  width: 100%;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: inherit;
+  cursor: zoom-in;
+}
+
+.cat-foto-marco {
+  position: relative;
+  display: block;
+  overflow: hidden;
+  border-radius: var(--cat-radio-chico);
+  background: color-mix(in srgb, var(--cat-texto) 8%, transparent);
+}
+
+.cat-foto-marco .foto {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  transition: transform 0.5s var(--ease-out);
+}
+
+.cat-foto-abrir:hover .foto {
+  transform: scale(1.03);
+}
+
+/* Proporción original: la foto manda en el alto. */
+.cat-foto-marco:not([style]) .foto {
+  height: auto;
+}
+
+/* Solo demo: el «antes» es la misma foto, apagada. */
+.cat-foto--demo-antes .foto {
+  filter: saturate(0.25) brightness(0.86) contrast(0.88) blur(0.6px);
+}
+
+/* Marcos */
+.cat-foto--marco-fino .cat-foto-marco {
+  outline: 1px solid var(--cat-linea);
+  outline-offset: 3px;
+}
+
+.cat-foto--marco-sombra .cat-foto-marco {
+  box-shadow: 0 14px 30px -12px rgb(0 0 0 / 0.45), 0 2px 6px rgb(0 0 0 / 0.12);
+}
+
+.cat-foto--marco-arco .cat-foto-marco {
+  border-radius: 999px 999px var(--cat-radio-chico) var(--cat-radio-chico);
+}
+
+.cat-foto--marco-polaroid .cat-foto-abrir {
+  padding: 8px 8px 0;
+  border-radius: 3px;
+  background: #fffdf8;
+  color: #2b2724;
+  box-shadow: 0 10px 24px -12px rgb(0 0 0 / 0.45), 0 1px 3px rgb(0 0 0 / 0.12);
+  transform: rotate(-1.2deg);
+  transition: transform 0.25s var(--ease-out);
+}
+
+.cat-foto--marco-polaroid:nth-child(even) .cat-foto-abrir {
+  transform: rotate(1.1deg);
+}
+
+.cat-foto--marco-polaroid:nth-child(3n) .cat-foto-abrir {
+  transform: rotate(-0.4deg);
+}
+
+.cat-foto--marco-polaroid .cat-foto-abrir:hover {
+  transform: rotate(0deg) translateY(-2px);
+}
+
+.cat-foto--marco-polaroid .cat-foto-marco {
+  border-radius: 1px;
+}
+
+.cat-foto-pie {
+  display: block;
+  overflow: hidden;
+  padding: 7px 2px 9px;
+  font-family: 'Segoe Print', 'Bradley Hand', 'Comic Sans MS', cursive;
+  font-size: 0.8rem;
+  text-align: center;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* «Lo quiero así»: pastilla sobre la foto, con el icono de responder. */
+.cat-quiero {
+  position: absolute;
+  right: 8px;
+  bottom: 8px;
+  z-index: 2;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 34px;
+  padding: 0 12px;
+  border: 0;
+  border-radius: 999px;
+  background: color-mix(in srgb, #0d0d0f 62%, transparent);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+  color: #fff;
+  font-family: var(--font-familyPrincipal);
+  font-size: 0.8rem;
+  font-weight: 800;
+  cursor: pointer;
+  transition: background-color 0.18s ease, transform 0.16s var(--ease-out);
+}
+
+.cat-quiero:hover {
+  background: var(--cat-acento);
+  color: var(--cat-sobre-acento);
+}
+
+.cat-quiero:active {
+  transform: scale(0.95);
+}
+
+.cat-quiero--icono {
+  width: 34px;
+  padding: 0;
+  justify-content: center;
+}
+
+.cat-foto--marco-polaroid .cat-quiero {
+  bottom: 40px;
+  right: 14px;
+}
+
+.cat-quiero--fijo {
+  position: static;
+  background: var(--cat-boton-fondo);
+  color: var(--cat-boton-texto);
+  min-height: 42px;
+  padding: 0 16px;
+  font-size: 0.9rem;
+}
+
+.cat-disponible {
+  position: absolute;
+  top: 10px;
+  left: 10px;
+  z-index: 2;
+  padding: 4px 10px;
+  border-radius: 999px;
+  background: var(--cat-acento);
+  color: var(--cat-sobre-acento);
+  font-size: 0.72rem;
+  font-weight: 800;
+  letter-spacing: 0.04em;
+}
+
+.cat-disponible--no {
+  background: color-mix(in srgb, #0d0d0f 62%, transparent);
+  color: #fff;
+}
+
+/* ---------- Antes / después ---------- */
+
+.cat-ad {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.cat-ad-marco {
+  position: relative;
+  display: block;
+  aspect-ratio: 1;
+  overflow: hidden;
+  border-radius: var(--cat-radio);
+  user-select: none;
+  touch-action: pan-y;
+}
+
+.cat-ad-capa {
+  position: absolute;
+  inset: 0;
+}
+
+.cat-ad-capa .foto {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.cat-ad-capa--despues {
+  clip-path: inset(0 0 0 var(--corte));
+}
+
+.cat-ad-linea {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: var(--corte);
+  width: 3px;
+  margin-left: -1.5px;
+  background: #fff;
+  box-shadow: 0 0 12px rgb(0 0 0 / 0.35);
+  pointer-events: none;
+}
+
+.cat-ad-tirador {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  background: #fff;
+  color: #1a1a1a;
+  box-shadow: 0 6px 18px rgb(0 0 0 / 0.3);
+  transform: translate(-50%, -50%);
+  transition: transform 0.18s var(--ease-out);
+}
+
+.cat-ad-marco:has(.cat-ad-control:focus-visible) .cat-ad-tirador {
+  outline: 3px solid var(--cat-acento);
+  outline-offset: 2px;
+}
+
+.cat-ad-marco:active .cat-ad-tirador {
+  transform: translate(-50%, -50%) scale(1.1);
+}
+
+.cat-ad-etiqueta {
+  position: absolute;
+  top: 12px;
+  z-index: 1;
+  padding: 5px 11px;
+  border-radius: 999px;
+  background: rgb(13 13 15 / 0.62);
+  color: #fff;
+  font-size: 0.74rem;
+  font-weight: 800;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  pointer-events: none;
+}
+
+.cat-ad-etiqueta--antes {
+  left: 12px;
+}
+
+.cat-ad-etiqueta--despues {
+  right: 12px;
+  background: var(--cat-acento);
+  color: var(--cat-sobre-acento);
+}
+
+/* El range ocupa todo el marco, invisible: es lo que se arrastra. */
+.cat-ad-control {
+  position: absolute;
+  inset: 0;
+  z-index: 3;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  opacity: 0;
+  cursor: ew-resize;
+  -webkit-appearance: none;
+  appearance: none;
+}
+
+.cat-ad-control::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  width: 48px;
+  height: 100vh;
+}
+
+.cat-ad-acciones {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.cat-bloque--alinear-centro .cat-ad-acciones {
+  justify-content: center;
+}
+
+/* ---------- Proceso ---------- */
+
+.cat-proceso {
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(46%, 1fr);
+  gap: var(--cat-hueco);
+  margin: 0 -16px;
+  padding: 0 16px 4px;
+  list-style: none;
+  overflow-x: auto;
+  scroll-snap-type: x mandatory;
+  scrollbar-width: none;
+  counter-reset: paso;
+}
+
+.cat-proceso::-webkit-scrollbar {
+  display: none;
+}
+
+@media (min-width: 640px) {
+  .cat-proceso {
+    grid-auto-columns: 1fr;
+    overflow: visible;
+  }
+}
+
+.cat-proceso-paso {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  scroll-snap-align: start;
+}
+
+/* La línea que une los pasos, por detrás de los números. */
+.cat-proceso-paso:not(:last-child)::after {
+  content: '';
+  position: absolute;
+  top: 17px;
+  left: 40px;
+  right: calc(var(--cat-hueco) * -1);
+  height: 2px;
+  background: repeating-linear-gradient(90deg, var(--cat-acento) 0 6px, transparent 6px 11px);
+}
+
+.cat-proceso-numero {
+  z-index: 1;
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  background: var(--cat-acento);
+  color: var(--cat-sobre-acento);
+  font-family: var(--cat-f-titulo);
+  font-weight: 800;
+}
+
+.cat-bloque--fondo-acento .cat-proceso-numero {
+  background: var(--cat-sobre-acento);
+  color: var(--cat-acento);
+}
+
+.cat-proceso-texto {
+  font-size: 0.88rem;
+  font-weight: 700;
+}
+
+/* ---------- Entrada al hacer scroll ---------- */
+
+@supports (animation-timeline: view()) {
+  @media (prefers-reduced-motion: no-preference) {
+    .cat-bloque--anim-aparecer {
+      animation: cat-aparece linear both;
+      animation-timeline: view();
+      animation-range: entry 0% entry 40%;
+    }
+
+    .cat-bloque--anim-deslizar {
+      animation: cat-desliza linear both;
+      animation-timeline: view();
+      animation-range: entry 0% entry 45%;
+    }
+  }
+}
+
+@keyframes cat-aparece {
+  from {
+    opacity: 0;
+    transform: translateY(18px);
+  }
+}
+
+@keyframes cat-desliza {
+  from {
+    opacity: 0;
+    transform: translateX(-24px);
+  }
+}
+
+/* ---------- Vacío ---------- */
+
+.cat-vacio {
+  display: grid;
+  place-items: center;
+  min-height: 60dvh;
+  padding: 24px;
+}
+
+/* ---------- Visor ---------- */
+
+.cat-visor {
+  position: fixed;
+  inset: 0;
+  z-index: 1000;
+  display: grid;
+  place-items: center;
+  padding: 0;
+  animation: cat-visor-entra 0.22s var(--ease-out) both;
+}
+
+.cat-visor-fondo {
+  position: absolute;
+  inset: 0;
+  border: 0;
+  background: rgb(8 8 10 / 0.9);
+  backdrop-filter: blur(6px);
+  -webkit-backdrop-filter: blur(6px);
+}
+
+.cat-visor-caja {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  width: min(100%, 760px);
+  max-height: 100dvh;
+  overflow: hidden;
+  background: var(--cat-superficie, #1a1a1a);
+  color: var(--cat-texto, #fff);
+  font-family: var(--cat-f-texto, var(--font-familyPrincipal));
+}
+
+@media (min-width: 760px) {
+  .cat-visor-caja {
+    max-height: calc(100dvh - 48px);
+    border-radius: 22px;
+    box-shadow: 0 30px 80px rgb(0 0 0 / 0.5);
+  }
+}
+
+.cat-visor-foto {
+  position: relative;
+  flex: 1 1 auto;
+  min-height: 0;
+  background: #0b0b0c;
+}
+
+.cat-visor-foto .foto {
+  display: block;
+  width: 100%;
+  max-height: 70dvh;
+  object-fit: contain;
+}
+
+.cat-visor-flecha {
+  position: absolute;
+  top: 50%;
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border: 0;
+  border-radius: 50%;
+  background: rgb(255 255 255 / 0.88);
+  color: #151515;
+  transform: translateY(-50%);
+  cursor: pointer;
+}
+
+.cat-visor-flecha--izq {
+  left: 10px;
+}
+
+.cat-visor-flecha--der {
+  right: 10px;
+}
+
+.cat-visor-cuenta {
+  position: absolute;
+  bottom: 10px;
+  left: 50%;
+  padding: 3px 10px;
+  border-radius: 999px;
+  background: rgb(0 0 0 / 0.55);
+  color: #fff;
+  font-size: 0.75rem;
+  font-weight: 700;
+  transform: translateX(-50%);
+}
+
+.cat-visor-info {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  padding: 16px 18px calc(18px + env(safe-area-inset-bottom));
+}
+
+.cat-visor-textos {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+}
+
+.cat-visor-textos h2 {
+  margin: 0;
+  font-family: var(--cat-f-titulo, var(--font-familyDrink));
+  font-weight: var(--cat-peso-titulo, 700);
+  font-style: var(--cat-titulo-estilo, normal);
+  text-transform: var(--cat-titulo-transform, none);
+  font-size: 1.35rem;
+}
+
+.cat-visor-etiquetas {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.cat-visor-etiquetas li {
+  padding: 3px 10px;
+  border-radius: 999px;
+  border: 1px solid var(--cat-linea, rgb(255 255 255 / 0.2));
+  font-size: 0.78rem;
+  font-weight: 700;
+}
+
+.cat-visor-servicio {
+  margin: 0;
+  color: var(--cat-texto-suave, #bbb);
+  font-size: 0.9rem;
+  font-weight: 600;
+}
+
+.cat-visor-cerrar {
+  position: absolute;
+  top: 10px;
+  right: 10px;
+  display: grid;
+  place-items: center;
+  width: 42px;
+  height: 42px;
+  border: 0;
+  border-radius: 50%;
+  background: rgb(0 0 0 / 0.55);
+  color: #fff;
+  cursor: pointer;
+}
+
+.cat-visor .cat-boton {
+  --cat-boton-fondo: var(--cat-acento);
+  --cat-boton-texto: var(--cat-sobre-acento);
+}
+
+@keyframes cat-visor-entra {
+  from {
+    opacity: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .cat-visor,
+  .cat-foto-marco .foto,
+  .cat-foto--marco-polaroid .cat-foto-abrir {
+    animation: none;
+    transition: none;
+  }
+}
+
+/* ---------- Barra de reservar sobre el catálogo ---------- */
+
+/* La barra es la de la ficha, pero aquí se funde con el color de abajo del
+   fondo del dueño y baja hasta el borde de la pantalla: así no queda una
+   franja de otro color ni asoma nada por las esquinas redondas de la navbar. */
+.cat-pagina .local-barra {
+  --local-barra-fundido: var(--cat-fondo-abajo);
+  bottom: 0;
+  padding-bottom: calc(var(--local-nav) + 12px + env(safe-area-inset-bottom));
+  background: linear-gradient(
+    to top,
+    var(--cat-fondo-abajo) 0%,
+    var(--cat-fondo-abajo) 52%,
+    color-mix(in srgb, var(--cat-fondo-abajo) 70%, transparent) 70%,
+    color-mix(in srgb, var(--cat-fondo-abajo) 0%, transparent) 100%
+  );
+}

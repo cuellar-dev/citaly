@@ -48,6 +48,12 @@ export function adaptarCita(r) {
     deApi: true,
   }
   Object.assign(cita, camposDeHoraMovida(r))
+  /* 🛠️ 020 (pendiente): la foto de referencia («Lo quiero así»), copia guardada. */
+  if (Array.isArray(r.referencias) && r.referencias.length) {
+    cita.referencias = r.referencias
+      .filter((x) => typeof x?.url === 'string')
+      .map((x) => ({ fotoId: x.fotoId ?? x.foto_id ?? null, url: x.url, texto: x.texto ?? x.texto_copia ?? null }))
+  }
   if (r.cancelada_en) cita.canceladaEn = r.cancelada_en
   if (r.cancelada_por) cita.canceladaPor = r.cancelada_por
   /* «Voy pa allá» = el cliente confirmó (estado 2). */

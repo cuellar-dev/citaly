@@ -29,10 +29,14 @@ export async function horasOcupadasApi(localId, hoy = new Date()) {
   }))
 }
 
-export const reservarServiciosApi = ({ localId, fecha, horario, serviciosIds }) =>
+/* `referencias`: ids de fotos del catálogo («Lo quiero así», docs/catalogo.md §3).
+   🛠️ BACKEND pendiente: hoy el servidor lo ignora sin fallar; cuando exista
+   la 020, lo valida (mismo local, visible, máximo 1) y lo guarda en
+   cita_referencias. */
+export const reservarServiciosApi = ({ localId, fecha, horario, serviciosIds, referencias }) =>
   pedir('/api/citas/servicios', {
     metodo: 'POST',
-    cuerpo: { local_id: localId, fecha, horario, serviciosIds },
+    cuerpo: { local_id: localId, fecha, horario, serviciosIds, ...(referencias?.length ? { referencias } : {}) },
   })
 
 /**

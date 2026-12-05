@@ -7,9 +7,10 @@
   bottom: var(--local-nav);
   z-index: 50;
   padding: 18px 16px 12px;
+  /* --local-barra-fundido: el color con el que se funde (el catálogo pone el suyo). */
   background: linear-gradient(to top,
-      var(--background-color) 55%,
-      color-mix(in srgb, var(--background-color) 0%, transparent) 100%);
+      var(--local-barra-fundido, var(--background-color)) 55%,
+      color-mix(in srgb, var(--local-barra-fundido, var(--background-color)) 0%, transparent) 100%);
   pointer-events: none;
   animation: local-barra-entra 0.45s var(--ease-out, ease-out) 0.25s backwards;
 }

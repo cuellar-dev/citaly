@@ -165,3 +165,22 @@
   text-overflow: ellipsis;
   backdrop-filter: blur(4px);
 }
+
+/* Catálogo de trabajos (docs/catalogo.md): abajo a la derecha, frente a «Abierto». */
+.local-compacto-trabajos {
+  position: absolute;
+  right: 8px;
+  bottom: 8px;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  min-height: 21px;
+  padding: 0 8px 0 6px;
+  border-radius: 999px;
+  background: rgba(8, 10, 9, 0.62);
+  color: #f0f0f0;
+  font-size: 10.5px;
+  font-weight: 700;
+  backdrop-filter: blur(4px);
+  -webkit-backdrop-filter: blur(4px);
+}

@@ -1,5 +1,5 @@
 import { Link } from 'react-router-dom'
-import { MapPin, Star } from 'lucide-react'
+import { Images, MapPin, Star } from 'lucide-react'
 import { estadoApertura, notaLocal } from '../../utils/descubre.js'
 import Foto from '../Foto/Foto.jsx'
 import FotoVacia from '../Foto/FotoVacia.jsx'
@@ -39,6 +39,13 @@ function TarjetaLocalCompacta({ local, distancia = null, etiqueta = null, imp })
         <span className="local-compacto-velo foto-velo" aria-hidden="true" />
         {puertas.abierto ? <span className="local-compacto-abierto">Abierto</span> : null}
         {etiqueta ? <span className="local-compacto-etiqueta">{etiqueta}</span> : null}
+        {/* Catálogo de trabajos: solo informa (la tarjeta entera ya es el enlace). */}
+        {local.trabajos ? (
+          <span className="local-compacto-trabajos">
+            <Images size={11} strokeWidth={2.6} aria-hidden="true" />
+            {local.trabajos} trabajos
+          </span>
+        ) : null}
         {distancia ? (
           <span className="local-compacto-distancia">
             <MapPin size={10} strokeWidth={2.6} aria-hidden="true" />

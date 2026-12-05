@@ -1,0 +1,229 @@
+/* Panel de pruebas de diseño (solo demo y desarrollo). Usa los colores de
+   la app, no los del catálogo: así se distingue de lo que vería el cliente. */
+
+.pp-abrir {
+  position: fixed;
+  left: 14px;
+  bottom: calc(150px + env(safe-area-inset-bottom));
+  z-index: 60;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 42px;
+  padding: 0 16px;
+  border: 1px dashed rgb(var(--tinte) / 0.4);
+  border-radius: 999px;
+  background: var(--background-color-secondary);
+  color: var(--fonts-color-primary);
+  font-family: var(--font-familyPrincipal);
+  font-size: 0.86rem;
+  font-weight: 800;
+  box-shadow: 0 10px 26px rgb(0 0 0 / 0.3);
+  cursor: pointer;
+}
+
+.pp {
+  position: fixed;
+  inset: auto 0 0 0;
+  z-index: 200;
+  display: flex;
+  flex-direction: column;
+  max-height: 72dvh;
+  border-radius: 22px 22px 0 0;
+  background: var(--background-color-secondary);
+  color: var(--fonts-color-primary);
+  font-family: var(--font-familyPrincipal);
+  box-shadow: 0 -18px 50px rgb(0 0 0 / 0.4);
+  animation: pp-sube 0.24s var(--ease-out) both;
+}
+
+@media (min-width: 900px) {
+  .pp {
+    inset: 12px 12px 12px auto;
+    width: 360px;
+    max-height: none;
+    border-radius: 20px;
+  }
+}
+
+@keyframes pp-sube {
+  from {
+    transform: translateY(24px);
+    opacity: 0;
+  }
+}
+
+.pp-cabecera {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 14px 12px 10px 18px;
+  border-bottom: 1px solid rgb(var(--tinte) / 0.08);
+}
+
+.pp-cabecera > div {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+}
+
+.pp-cabecera small {
+  color: var(--fonts-color-primary-weak);
+  font-size: 0.75rem;
+  font-weight: 600;
+}
+
+.pp-icono {
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  border: 0;
+  border-radius: 50%;
+  background: rgb(var(--tinte) / 0.06);
+  color: inherit;
+  cursor: pointer;
+}
+
+.pp-cuerpo {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  padding: 12px 18px calc(22px + env(safe-area-inset-bottom));
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
+.pp-seccion {
+  margin: 8px 0 0;
+  color: var(--primary-texto);
+  font-size: 0.74rem;
+  font-weight: 800;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+}
+
+.pp-grupo {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.pp-grupo legend,
+.pp-select > span {
+  padding: 0;
+  margin-bottom: 7px;
+  font-size: 0.8rem;
+  font-weight: 700;
+  color: var(--fonts-color-primary-weak);
+}
+
+.pp-chips,
+.pp-colores,
+.pp-fotos {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.pp-chip {
+  min-height: 34px;
+  padding: 0 12px;
+  border: 1px solid rgb(var(--tinte) / 0.14);
+  border-radius: 999px;
+  background: transparent;
+  color: inherit;
+  font-family: var(--font-familyPrincipal);
+  font-size: 0.82rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.pp-chip--activo {
+  border-color: var(--primary-color);
+  background: var(--primary-color);
+  color: #06201c;
+}
+
+.pp-chip--tipo-editorial { font-family: Georgia, serif; font-weight: 400; }
+.pp-chip--tipo-elegante { font-family: Didot, 'Bodoni 72', Georgia, serif; font-style: italic; font-weight: 400; }
+.pp-chip--tipo-maquina { font-family: ui-monospace, 'Courier New', monospace; text-transform: uppercase; }
+.pp-chip--tipo-tinta { font-family: var(--font-familyDrink); font-weight: 900; text-transform: uppercase; }
+.pp-chip--tipo-moderna { font-family: var(--font-familyDrink); }
+
+.pp-color {
+  position: relative;
+  width: 32px;
+  height: 32px;
+  padding: 0;
+  border: 2px solid rgb(var(--tinte) / 0.18);
+  border-radius: 50%;
+  cursor: pointer;
+}
+
+.pp-color--ancho {
+  width: 52px;
+  border-radius: 10px;
+}
+
+.pp-color--activo {
+  outline: 3px solid var(--primary-color);
+  outline-offset: 2px;
+}
+
+.pp-color--libre {
+  overflow: hidden;
+  background: conic-gradient(red, yellow, lime, cyan, blue, magenta, red);
+}
+
+.pp-color--libre input {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+
+.pp-foto {
+  width: 52px;
+  height: 52px;
+  border: 0;
+  border-radius: 10px;
+  background-size: cover;
+  background-position: center;
+  cursor: pointer;
+}
+
+.pp-select select {
+  min-height: 40px;
+  padding: 0 10px;
+  border: 1px solid rgb(var(--tinte) / 0.16);
+  border-radius: 10px;
+  background: var(--background-color);
+  color: inherit;
+  font: inherit;
+  font-size: 0.88rem;
+}
+
+.pp-check {
+  flex-direction: row;
+  align-items: center;
+  gap: 10px;
+  font-size: 0.88rem;
+  font-weight: 700;
+}
+
+.pp-check input {
+  width: 20px;
+  height: 20px;
+  accent-color: var(--primary-color);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .pp {
+    animation: none;
+  }
+}

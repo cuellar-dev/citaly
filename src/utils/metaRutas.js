@@ -35,6 +35,10 @@ const RUTAS = [
   },
   { patron: /^\/local\/[^/]+\/(reservar|reservar-cita|unirse)$/, meta: { titulo: 'Reservar · Citaly', ...PRIVADA } },
   {
+    patron: /^\/local\/[^/]+\/catalogo$/,
+    meta: { titulo: 'Trabajos · Citaly', descripcion: 'Mira los trabajos de este local y reserva el que te guste en Citaly.' },
+  },
+  {
     patron: /^\/local\/[^/]+$/,
     meta: { titulo: 'Lugar en Citaly', descripcion: 'Mira cómo es por dentro, sus precios y opiniones, y reserva en Citaly.' },
   },

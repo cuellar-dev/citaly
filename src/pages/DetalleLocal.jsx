@@ -29,6 +29,9 @@ import { useCompartir } from '../components/DetalleLocal/useCompartir.js'
 import { aplicarDatosEstructurados, urlPublica, useMetaPagina } from '../hooks/useMetaPagina.js'
 import { datosEstructuradosLocal, metaDeLocal } from '../utils/metaLocal.js'
 import VisorImagen from '../components/VisorImagen/VisorImagen.jsx'
+import TiraTrabajos from '../components/Catalogo/TiraTrabajos.jsx'
+import { useCatalogo } from '../services/catalogo.js'
+import { trabajosDe } from '../utils/catalogo.js'
 import TalyMomento from '../components/Taly/TalyMomento.jsx'
 import taly404 from '../components/Taly/taly-404-animado.svg'
 import './DetalleLocal.css'
@@ -109,13 +112,18 @@ function DetalleLocal() {
     [local],
   )
   const planes = useMemo(() => local?.planes ?? [], [local])
+  /* Catálogo de trabajos (docs/catalogo.md): si el local tiene, su pestaña va
+     la primera, porque en estos locales el trabajo es lo que más convence. */
+  const { catalogo } = useCatalogo(id)
+  const trabajos = useMemo(() => trabajosDe(catalogo), [catalogo])
   const secciones = useMemo(
     () => [
+      trabajos.length ? { id: 'local-trabajos', label: 'Trabajos', cuenta: trabajos.length } : null,
       { id: 'local-servicios', label: ETIQUETA_PESTANA[tipo] },
       { id: 'local-opiniones', label: 'Opiniones', cuenta: local?.comentarios?.length || null },
       { id: 'local-info', label: 'Info' },
-    ],
-    [local, tipo],
+    ].filter(Boolean),
+    [local, tipo, trabajos.length],
   )
 
   if (!local && !fresco) {
@@ -264,6 +272,20 @@ function DetalleLocal() {
             </div>
           ) : null}
         </div>
+
+        {trabajos.length ? (
+          <section
+            id="local-trabajos"
+            className="detalle-local-seccion detalle-local-entra"
+            style={{ '--i': 1 }}
+            aria-labelledby="local-trabajos-titulo"
+          >
+            <h2 id="local-trabajos-titulo" className="detalle-local-titulo">
+              Sus trabajos
+            </h2>
+            <TiraTrabajos localId={id} fotos={trabajos} />
+          </section>
+        ) : null}
 
         <section
           id="local-servicios"

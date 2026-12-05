@@ -1,4 +1,5 @@
 import TarjetaCita from '../CitaCard/TarjetaCita.jsx'
+import { CitaReferencia } from '../Catalogo/CitaReferencia.jsx'
 import { duracionAMinutos, duracionTexto } from '../../utils/fichaLocal.js'
 
 /* Tarjeta de una cita de servicio (peluquería, barbería, etc.). */
@@ -22,6 +23,8 @@ function CitaServicio({
   onOtraHora,
   pasada = false,
   proxima = false,
+  /* «Lo quiero así»: la foto del catálogo que marcó al reservar. */
+  referencia = null,
 }) {
   return (
     <TarjetaCita
@@ -64,6 +67,7 @@ function CitaServicio({
       ) : (
         <p className="tarjeta-cita-nota">{servicios}</p>
       )}
+      {referencia?.url ? <CitaReferencia foto={referencia} compacta /> : null}
     </TarjetaCita>
   )
 }
